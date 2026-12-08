@@ -1,0 +1,55 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "next build",
+  "rewrites": [
+    {
+      "source": "/api/auth/:path*",
+      "destination": "https://flowmetrics-xf93.onrender.com/api/auth/:path*"
+    },
+    {
+      "source": "/api/organizations/:path*",
+      "destination": "https://flowmetrics-xf93.onrender.com/api/organizations/:path*"
+    },
+    {
+      "source": "/api/operations/:path*",
+      "destination": "https://flowmetrics-xf93.onrender.com/api/operations/:path*"
+    },
+    {
+      "source": "/api/support/:path*",
+      "destination": "https://flowmetrics-xf93.onrender.com/api/support/:path*"
+    },
+    {
+      "source": "/api/knowledge/:path*",
+      "destination": "https://flowmetrics-xf93.onrender.com/api/knowledge/:path*"
+    },
+    {
+      "source": "/api/agents/:path*",
+      "destination": "https://flowmetrics-xf93.onrender.com/api/agents/:path*"
+    },
+    {
+      "source": "/api/workflows/:path*",
+      "destination": "https://flowmetrics-xf93.onrender.com/api/workflows/:path*"
+    },
+    {
+      "source": "/api/audit/:path*",
+      "destination": "https://flowmetrics-xf93.onrender.com/api/audit/:path*"
+    },
+    {
+      "source": "/api/mcp/:path*",
+      "destination": "https://flowmetrics-xf93.onrender.com/api/mcp/:path*"
+    },
+    {
+      "source": "/api/pricing/:path*",
+      "destination": "https://flowmetrics-xf93.onrender.com/api/pricing/:path*"
+    },
+    {
+      "source": "/api/blog/:path*",
+      "destination": "https://flowmetrics-xf93.onrender.com/api/blog/:path*"
+    },
+    {
+      "source": "/api/admin/:path*",
+      "destination": "https://flowmetrics-xf93.onrender.com/api/admin/:path*"
+    }
+  ]
+}
