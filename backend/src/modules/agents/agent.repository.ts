@@ -82,6 +82,12 @@ const memTools = new Map<string, AgentToolCallRow[]>();
 const memApprovals = new Map<string, AgentApprovalRow>();
 const memEvaluations = new Map<string, AgentEvaluationRow>();
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function safeUuid(val?: string | null): string | null {
+  return val && UUID_REGEX.test(val) ? val : null;
+}
+
 export class AgentRepository {
   async createExecution(
     orgId: string,
@@ -90,6 +96,7 @@ export class AgentRepository {
     createdBy?: string
   ): Promise<AgentExecutionRow> {
     const id = crypto.randomUUID();
+    const safeCreatedBy = safeUuid(createdBy);
     try {
       const sql = `
         INSERT INTO agent_executions (id, organization_id, agent_type, status, input, created_by)
@@ -101,11 +108,24 @@ export class AgentRepository {
         orgId,
         agentType,
         JSON.stringify(input),
-        createdBy || null,
+        safeCreatedBy,
       ]);
       if (res.rowCount > 0 && res.rows[0]) return res.rows[0];
     } catch {
-      // fallback
+      // Retry without created_by FK if fallback user isn't in admin_users
+      if (safeCreatedBy) {
+        try {
+          const retryRes = await query<AgentExecutionRow>(
+            `INSERT INTO agent_executions (id, organization_id, agent_type, status, input, created_by)
+             VALUES ($1, $2, $3, 'queued', $4::jsonb, NULL)
+             RETURNING *`,
+            [id, orgId, agentType, JSON.stringify(input)]
+          );
+          if (retryRes.rowCount > 0 && retryRes.rows[0]) return retryRes.rows[0];
+        } catch {
+          // fall through to memory fallback
+        }
+      }
     }
 
     const row: AgentExecutionRow = {
@@ -347,21 +367,35 @@ export class AgentRepository {
     reviewerUserId: string,
     comment?: string
   ): Promise<AgentApprovalRow | null> {
+    const safeReviewer = safeUuid(reviewerUserId);
     try {
       const sql = `
         UPDATE agent_approvals
         SET status = $1, reviewed_by = $2, reviewer_comment = $3, reviewed_at = NOW()
-        WHERE id = $4
+        WHERE id = $4 AND status = 'pending'
         RETURNING *
       `;
-      const res = await query<AgentApprovalRow>(sql, [status, reviewerUserId, comment || null, approvalId]);
+      const res = await query<AgentApprovalRow>(sql, [status, safeReviewer, comment || null, approvalId]);
       if (res.rowCount > 0 && res.rows[0]) return res.rows[0];
     } catch {
-      // fallback
+      if (safeReviewer) {
+        try {
+          const retryRes = await query<AgentApprovalRow>(
+            `UPDATE agent_approvals
+             SET status = $1, reviewed_by = NULL, reviewer_comment = $2, reviewed_at = NOW()
+             WHERE id = $3 AND status = 'pending'
+             RETURNING *`,
+            [status, comment || null, approvalId]
+          );
+          if (retryRes.rowCount > 0 && retryRes.rows[0]) return retryRes.rows[0];
+        } catch {
+          // fallback
+        }
+      }
     }
 
     const item = memApprovals.get(approvalId);
-    if (item) {
+    if (item && item.status === "pending") {
       item.status = status;
       item.reviewed_by = reviewerUserId;
       item.reviewer_comment = comment || null;

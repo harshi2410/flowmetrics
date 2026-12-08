@@ -18,6 +18,8 @@ export interface AuditLogRow {
 // In-Memory Fallback
 const memLogs: AuditLogRow[] = [];
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export class AuditRepository {
   async logAction(entry: {
     orgId: string;
@@ -31,6 +33,7 @@ export class AuditRepository {
     userAgent?: string;
   }): Promise<AuditLogRow> {
     const id = crypto.randomUUID();
+    const safeActorId = entry.actorId && UUID_REGEX.test(entry.actorId) ? entry.actorId : null;
     try {
       const sql = `
         INSERT INTO audit_logs (id, organization_id, actor_id, actor_email, action, resource_type, resource_id, metadata, ip_address, user_agent)
@@ -40,7 +43,7 @@ export class AuditRepository {
       const res = await query<AuditLogRow>(sql, [
         id,
         entry.orgId,
-        entry.actorId || null,
+        safeActorId,
         entry.actorEmail,
         entry.action,
         entry.resourceType,
@@ -51,7 +54,29 @@ export class AuditRepository {
       ]);
       if (res.rowCount > 0 && res.rows[0]) return res.rows[0];
     } catch {
-      // fallback
+      if (safeActorId) {
+        try {
+          const retryRes = await query<AuditLogRow>(
+            `INSERT INTO audit_logs (id, organization_id, actor_id, actor_email, action, resource_type, resource_id, metadata, ip_address, user_agent)
+             VALUES ($1, $2, NULL, $3, $4, $5, $6, $7::jsonb, $8, $9)
+             RETURNING *`,
+            [
+              id,
+              entry.orgId,
+              entry.actorEmail,
+              entry.action,
+              entry.resourceType,
+              entry.resourceId || null,
+              JSON.stringify(entry.metadata || {}),
+              entry.ipAddress || null,
+              entry.userAgent || null,
+            ]
+          );
+          if (retryRes.rowCount > 0 && retryRes.rows[0]) return retryRes.rows[0];
+        } catch {
+          // fallback
+        }
+      }
     }
 
     const row: AuditLogRow = {

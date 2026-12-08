@@ -20,7 +20,8 @@ export class AgentController {
       const execution = await agentService.triggerAgent(
         req.organizationId,
         validated,
-        req.user?.id
+        req.user?.id,
+        req.user?.email
       );
       sendSuccess(res, execution, 201, { message: "Agent execution initiated" });
     } catch (err: any) {
@@ -103,7 +104,8 @@ export class AgentController {
         req.organizationId,
         id,
         req.user?.id || "admin-user",
-        validated
+        validated,
+        req.user?.email
       );
       sendSuccess(res, resolved, 200, { message: `Approval ${validated.action}ed successfully` });
     } catch (err: any) {
@@ -122,11 +124,15 @@ export class AgentController {
         return;
       }
       const validated = RunEvaluationsSchema.parse(req.body || {});
-      const results = await agentService.runEvaluations(req.organizationId, validated.suiteName);
+      const { results, summary } = await agentService.runEvaluations(
+        req.organizationId,
+        validated.suiteName,
+        req.user?.id,
+        req.user?.email
+      );
       sendSuccess(res, results, 200, {
         message: "Evaluation suite finished",
-        totalTests: results.length,
-        passedTests: results.filter((r) => r.passed).length,
+        ...summary,
       });
     } catch (err: any) {
       sendError(res, "EvalError", err.message || "Failed to run evaluations", 500);

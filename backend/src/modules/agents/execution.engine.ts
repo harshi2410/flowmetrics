@@ -1,6 +1,7 @@
 import { agentRepository, AgentExecutionRow } from "./agent.repository.js";
 import { toolRegistry } from "./tool.registry.js";
 import { aiProvider } from "../ai/ai.provider.js";
+import { auditRepository } from "../audit/audit.repository.js";
 
 export interface ExecutionContext {
   executionId: string;
@@ -9,10 +10,17 @@ export interface ExecutionContext {
   input: Record<string, any>;
   shadowMode: boolean;
   userId?: string;
+  actorEmail?: string;
 }
 
 export class ExecutionEngine {
-  private readonly MAX_TOOL_LOOPS = 5;
+  private readonly MAX_EXECUTION_STEPS = 6;
+
+  private assertStepBudget(stepIndex: number): void {
+    if (stepIndex > this.MAX_EXECUTION_STEPS) {
+      throw new Error(`Bounded execution limit exceeded (max ${this.MAX_EXECUTION_STEPS} steps).`);
+    }
+  }
 
   async run(ctx: ExecutionContext): Promise<AgentExecutionRow> {
     const startTime = Date.now();
@@ -48,6 +56,7 @@ Output a JSON object with: { "plan": string[], "contextNeeded": string[], "estim
         contextNeeded: ["knowledge_base", "ticket_details"],
       };
 
+      this.assertStepBudget(stepIndex);
       await agentRepository.addStep(
         exec.id,
         stepIndex++,
@@ -61,6 +70,7 @@ Output a JSON object with: { "plan": string[], "contextNeeded": string[], "estim
       // ----------------------------------------------------
       // PHASE 2: CONTEXT RETRIEVAL
       // ----------------------------------------------------
+      this.assertStepBudget(stepIndex);
       await agentRepository.updateExecution(exec.id, { status: "retrieving_context" });
       const retrieveStart = Date.now();
 
@@ -93,6 +103,7 @@ Output a JSON object with: { "plan": string[], "contextNeeded": string[], "estim
       // ----------------------------------------------------
       // PHASE 3: REASONING & SYNTHESIS
       // ----------------------------------------------------
+      this.assertStepBudget(stepIndex);
       await agentRepository.updateExecution(exec.id, { status: "reasoning" });
       const reasonStart = Date.now();
 
@@ -162,6 +173,22 @@ Output strictly JSON:
           tokens_used: totalTokens,
           duration_ms: Date.now() - startTime,
         });
+
+        await auditRepository.logAction({
+          orgId: ctx.organizationId,
+          actorId: ctx.userId,
+          actorEmail: ctx.actorEmail || "agent@flowmetrics.system",
+          action: "agent.executed_shadow",
+          resourceType: "agent_execution",
+          resourceId: exec.id,
+          metadata: {
+            agentType: ctx.agentType,
+            recommendedPriority: synthesis.recommendedPriority,
+            category: synthesis.category,
+            tokensUsed: totalTokens,
+          },
+        });
+
         return updated || exec;
       }
 
@@ -177,13 +204,20 @@ Output strictly JSON:
         synthesis.recommendedPriority === "critical";
 
       if (needsHumanApproval) {
+        this.assertStepBudget(stepIndex);
         await agentRepository.updateExecution(exec.id, { status: "awaiting_approval" });
+        const approvalPayload = {
+          ...(ctx.input.ticketId ? { ticketId: ctx.input.ticketId } : {}),
+          priority: synthesis.recommendedPriority || "critical",
+          justification: synthesis.reasoning,
+          ...(synthesis.toolArgs || {}),
+        };
         const approval = await agentRepository.createApproval(
           ctx.organizationId,
           exec.id,
           targetToolName,
-          `Escalate priority to CRITICAL and apply incident runbook: ${synthesis.reasoning}`,
-          synthesis.toolArgs || { ticketId: ctx.input.ticketId, priority: "critical" },
+          `Escalate priority to ${(synthesis.recommendedPriority || "CRITICAL").toUpperCase()} and apply incident runbook: ${synthesis.reasoning}`,
+          approvalPayload,
           "critical"
         );
 
@@ -207,27 +241,59 @@ Output strictly JSON:
           tokens_used: totalTokens,
           duration_ms: Date.now() - startTime,
         });
+
+        await auditRepository.logAction({
+          orgId: ctx.organizationId,
+          actorId: ctx.userId,
+          actorEmail: ctx.actorEmail || "agent@flowmetrics.system",
+          action: "agent.approval_requested",
+          resourceType: "agent_approval",
+          resourceId: approval.id,
+          metadata: {
+            executionId: exec.id,
+            toolName: targetToolName,
+            riskLevel: "critical",
+          },
+        });
+
         return paused || exec;
       }
 
       // Execute Approved / Safe Tool
+      this.assertStepBudget(stepIndex);
       await agentRepository.updateExecution(exec.id, { status: "executing" });
       const execStart = Date.now();
-      let toolResult = null;
+      let toolResult: any = null;
+      let toolIsError = false;
 
       if (targetTool) {
         const args = {
-          ticketId: ctx.input.ticketId,
+          ...(ctx.input.ticketId ? { ticketId: ctx.input.ticketId } : {}),
           note: `[Ops Agent Triage]: ${synthesis.reasoning}`,
-          ...synthesis.toolArgs,
+          ...(synthesis.toolArgs || {}),
         };
-        toolResult = await targetTool.execute(ctx.organizationId, args);
+        const requiresTicketId = ["add_internal_note", "update_ticket_status", "escalate_ticket_priority"].includes(
+          targetToolName
+        );
+        if (requiresTicketId && !args.ticketId) {
+          toolResult = {
+            skipped: true,
+            reason: `Ad-hoc run had no ticketId; logged recommendation without mutating support_tickets.`,
+          };
+        } else {
+          try {
+            toolResult = await targetTool.execute(ctx.organizationId, args);
+          } catch (toolErr: any) {
+            toolIsError = true;
+            toolResult = { error: toolErr?.message || "Tool execution failed" };
+          }
+        }
         await agentRepository.recordToolCall(
           exec.id,
           targetToolName,
           args,
           toolResult,
-          false,
+          toolIsError,
           Date.now() - execStart
         );
       }
@@ -260,12 +326,36 @@ Output strictly JSON:
         duration_ms: Date.now() - startTime,
       });
 
+      await auditRepository.logAction({
+        orgId: ctx.organizationId,
+        actorId: ctx.userId,
+        actorEmail: ctx.actorEmail || "agent@flowmetrics.system",
+        action: "agent.executed",
+        resourceType: "agent_execution",
+        resourceId: exec.id,
+        metadata: {
+          agentType: ctx.agentType,
+          toolExecuted: targetToolName,
+          tokensUsed: totalTokens,
+          durationMs: Date.now() - startTime,
+        },
+      });
+
       return completed || exec;
     } catch (err: any) {
       await agentRepository.updateExecution(exec.id, {
         status: "failed",
         error_message: err.message,
         duration_ms: Date.now() - startTime,
+      });
+      await auditRepository.logAction({
+        orgId: ctx.organizationId,
+        actorId: ctx.userId,
+        actorEmail: ctx.actorEmail || "agent@flowmetrics.system",
+        action: "agent.failed",
+        resourceType: "agent_execution",
+        resourceId: exec.id,
+        metadata: { error: err.message },
       });
       throw err;
     }

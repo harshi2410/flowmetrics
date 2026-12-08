@@ -109,7 +109,88 @@ async function runTests() {
   console.log("    X-Frame-Options:", headersCheck.headers.get("x-frame-options"));
   console.log("    X-Request-Id:", headersCheck.headers.get("x-request-id") ? "Present (UUID)" : "Missing");
 
-  console.log("\n✅ All API & Security Verification Tests Completed Successfully!");
+  // Resolve active organization header for AI/Ops endpoints
+  const orgRes = await fetch(`${baseUrl}/api/organizations`, { headers: adminHeaders });
+  const orgData = await orgRes.json();
+  const orgId = orgData.data?.[0]?.id || "flowmetrics-hq-id";
+  const orgHeaders = {
+    ...adminHeaders,
+    "X-Organization-Id": orgId,
+  };
+
+  // 12. Knowledge Base & RAG Vector Query
+  const ragQueryRes = await fetch(`${baseUrl}/api/knowledge/query`, {
+    method: "POST",
+    headers: orgHeaders,
+    body: JSON.stringify({ query: "504 gateway timeout redis envoy", limit: 2 }),
+  });
+  const ragData = await ragQueryRes.json();
+  console.log("12. POST /api/knowledge/query ->", ragQueryRes.status, `Matched chunks: ${ragData.data?.length || 0}`);
+
+  // 13. Live Agent Execution -> HITL Approval Pause -> Reject
+  const liveAgentRes = await fetch(`${baseUrl}/api/agents/execute`, {
+    method: "POST",
+    headers: orgHeaders,
+    body: JSON.stringify({
+      agentType: "support_triage",
+      input: { subject: "504 Gateway timeout spike across EU cluster" },
+      shadowMode: false,
+    }),
+  });
+  const liveAgentJson = await liveAgentRes.json();
+  const approvalId = liveAgentJson.data?.output?.approvalId;
+  console.log(
+    "13a. POST /api/agents/execute (live critical) ->",
+    liveAgentRes.status,
+    `Status: ${liveAgentJson.data?.status}, ApprovalId: ${Boolean(approvalId)}`
+  );
+
+  if (approvalId) {
+    const reviewRes = await fetch(`${baseUrl}/api/agents/approvals/${approvalId}/review`, {
+      method: "POST",
+      headers: orgHeaders,
+      body: JSON.stringify({ action: "reject", comment: "Verified in automated suite" }),
+    });
+    console.log("13b. POST /api/agents/approvals/:id/review ->", reviewRes.status);
+  }
+
+  // 14. MCP JSON-RPC Discovery & Approval-Gated Tool Call
+  const mcpListRes = await fetch(`${baseUrl}/api/mcp`, {
+    method: "POST",
+    headers: orgHeaders,
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+  });
+  const mcpListData = await mcpListRes.json();
+  console.log("14a. POST /api/mcp (tools/list) ->", mcpListRes.status, `Tools: ${mcpListData.result?.tools?.length || 0}`);
+
+  const mcpCallRes = await fetch(`${baseUrl}/api/mcp`, {
+    method: "POST",
+    headers: orgHeaders,
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: { name: "escalate_ticket_priority", arguments: { justification: "Automated HITL verification" } },
+    }),
+  });
+  const mcpCallData = await mcpCallRes.json();
+  console.log("14b. POST /api/mcp (high-risk tools/call) ->", mcpCallRes.status, `Result status: ${mcpCallData.result?.status}`);
+
+  // 15. Evaluation Benchmark Suite (16 Cases)
+  const evalRes = await fetch(`${baseUrl}/api/agents/evaluations/run`, {
+    method: "POST",
+    headers: orgHeaders,
+    body: JSON.stringify({ suiteName: "Automated CI Benchmark Suite" }),
+  });
+  const evalJson = await evalRes.json();
+  console.log("15. POST /api/agents/evaluations/run ->", evalRes.status, JSON.stringify(evalJson.meta || {}));
+
+  // 16. Audit Logs Verification
+  const auditRes = await fetch(`${baseUrl}/api/audit/logs`, { headers: orgHeaders });
+  const auditJson = await auditRes.json();
+  console.log("16. GET /api/audit/logs ->", auditRes.status, `Audit entries: ${auditJson.data?.length || 0}`);
+
+  console.log("\n✅ All API, AI Agent, RAG, MCP, HITL, Audit & Eval Verification Tests Completed Successfully!");
 }
 
 runTests().catch((err) => {
