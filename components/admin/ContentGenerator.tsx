@@ -45,7 +45,7 @@ export function ContentGenerator() {
 
   // Form State
   const [contentType, setContentType] = useState<ContentType>("social_media_caption");
-  const [topic, setTopic] = useState("");
+  const [topic, setTopic] = useState("How Flowmetrics automates enterprise support triage with pgvector RAG and Human-in-the-Loop approvals");
   const [tone, setTone] = useState<ContentTone>("professional");
   const [platform, setPlatform] = useState<SocialPlatform>("all");
   const [length, setLength] = useState<ContentLength>("medium");

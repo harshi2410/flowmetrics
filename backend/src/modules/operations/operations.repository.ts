@@ -503,7 +503,11 @@ export class OperationsRepository {
           COUNT(CASE WHEN t.status != 'done' THEN 1 END)::int AS "activeTaskCount"
         FROM admin_users u
         JOIN organization_members om ON om.user_id = u.id AND om.organization_id = $1
-        LEFT JOIN team_members tm ON tm.user_id = u.id
+        LEFT JOIN (
+          SELECT user_id, MAX(weekly_capacity_hours) AS weekly_capacity_hours
+          FROM team_members
+          GROUP BY user_id
+        ) tm ON tm.user_id = u.id
         LEFT JOIN tasks t ON t.assignee_id = u.id AND t.organization_id = $1
         GROUP BY u.id, u.name, u.email, tm.weekly_capacity_hours
         ORDER BY "assignedHours" DESC
