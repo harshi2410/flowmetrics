@@ -146,7 +146,6 @@ const navSections: NavSection[] = [
       { href: "/admin/roles", label: "Roles", icon: "shield" },
       { href: "/admin/audit", label: "Audit Logs", icon: "shield" },
       { href: "/admin/settings", label: "Settings", icon: "shield" },
-      { href: "/admin/organization", label: "Organization", icon: "shield" },
     ],
   },
   {
@@ -212,7 +211,6 @@ export function Sidebar() {
 function SidebarContent({ pathname }: { pathname: string }) {
   const [currentOrg, setCurrentOrg] = useState({
     name: "Flowmetrics Enterprise",
-    slug: "flowmetrics-hq",
     role: "Owner",
   });
 
@@ -243,23 +241,14 @@ function SidebarContent({ pathname }: { pathname: string }) {
 
         {/* Current Active Workspace Indicator Pill */}
         <div className="mt-3.5 rounded-lg border border-line bg-surface-2/60 p-2.5 flex items-center justify-between">
-          <div className="min-w-0 pr-2">
+          <div className="min-w-0">
             <div className="text-xs font-semibold text-text truncate">{currentOrg.name}</div>
             <div className="text-[10px] text-muted flex items-center gap-1.5 mt-0.5">
-              <span className="font-mono text-signal">/{currentOrg.slug}</span>
-              <span>&middot;</span>
               <span className="tag" style={{ fontSize: "10px", padding: "1px 5px" }}>
                 {currentOrg.role}
               </span>
             </div>
           </div>
-          <Link
-            href="/admin/settings"
-            title="Workspace Settings & Appearance"
-            className="text-xs text-muted hover:text-signal transition-colors p-1"
-          >
-            ⚙️
-          </Link>
         </div>
       </div>
 

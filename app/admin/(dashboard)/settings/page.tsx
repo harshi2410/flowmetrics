@@ -11,9 +11,9 @@ export default function AdminSettingsPage() {
   return (
     <div>
       <div className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-text">Workspace Settings</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-text">Settings &amp; Organization</h1>
         <p className="text-sm text-muted">
-          Manage workspace identity, timezone, and organization settings.
+          Configure workspace identity, regional defaults, and Dark / Light appearance in one place.
         </p>
       </div>
 

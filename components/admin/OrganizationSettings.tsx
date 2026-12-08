@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
+import { getAdminAuthToken } from "@/lib/auth-client";
 
 interface OrgData {
   id: string;
@@ -37,14 +38,37 @@ export function OrganizationSettings() {
   const [slug, setSlug] = useState(org.slug);
   const [timezone, setTimezone] = useState(org.timezone);
   const [logoUrl, setLogoUrl] = useState(org.logo_url || "");
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+
+  useEffect(() => {
+    const syncTheme = () => {
+      const savedTheme = (localStorage.getItem("theme") as "dark" | "light") || "dark";
+      setTheme(savedTheme);
+    };
+    syncTheme();
+    window.addEventListener("theme-change", syncTheme);
+    window.addEventListener("storage", syncTheme);
+    return () => {
+      window.removeEventListener("theme-change", syncTheme);
+      window.removeEventListener("storage", syncTheme);
+    };
+  }, []);
+
+  const handleThemeSelect = (nextTheme: "dark" | "light") => {
+    setTheme(nextTheme);
+    localStorage.setItem("theme", nextTheme);
+    document.documentElement.setAttribute("data-theme", nextTheme);
+    window.dispatchEvent(new Event("theme-change"));
+  };
 
   useEffect(() => {
     async function loadOrg() {
+      const token = getAdminAuthToken();
+      if (!token) return;
       setLoading(true);
       try {
-        const token = localStorage.getItem("flowmetrics_admin_token");
         const res = await fetch("/api/organizations", {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {
           const json = await res.json();
@@ -58,6 +82,7 @@ export function OrganizationSettings() {
             localStorage.setItem(
               "flowmetrics_current_org",
               JSON.stringify({
+                id: first.id,
                 name: first.name,
                 slug: first.slug,
                 role: first.user_role || "Owner",
@@ -80,7 +105,7 @@ export function OrganizationSettings() {
     setStatusMessage(null);
 
     try {
-      const token = localStorage.getItem("flowmetrics_admin_token");
+      const token = getAdminAuthToken();
       const res = await fetch(`/api/organizations/${org.slug || org.id}`, {
         method: "PUT",
         headers: {
@@ -104,6 +129,7 @@ export function OrganizationSettings() {
       localStorage.setItem(
         "flowmetrics_current_org",
         JSON.stringify({
+          id: org.id,
           name: name.trim(),
           slug,
           role: org.membership?.roleName || "Owner",
@@ -231,6 +257,48 @@ export function OrganizationSettings() {
           </Button>
         </div>
       </form>
+
+      {/* Appearance & Theme Selector */}
+      <div className="rounded-xl border border-line bg-surface p-5 sm:p-6 space-y-4">
+        <div className="border-b border-line pb-3">
+          <h3 className="font-display text-base font-semibold text-text">Appearance &amp; Theme</h3>
+          <p className="text-xs text-muted">Choose your preferred workspace surface theme. Syncs instantly across tabs.</p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => handleThemeSelect("dark")}
+            className={`rounded-xl border p-4 text-left transition-all cursor-pointer ${
+              theme === "dark"
+                ? "border-signal bg-signal/10 ring-1 ring-signal/40"
+                : "border-line bg-ink/40 hover:border-line-strong"
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold text-text">Dark Mode</span>
+              {theme === "dark" && <span className="tag">Active</span>}
+            </div>
+            <p className="mt-1 text-xs text-muted">Deep charcoal surfaces with high-contrast mint accents.</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleThemeSelect("light")}
+            className={`rounded-xl border p-4 text-left transition-all cursor-pointer ${
+              theme === "light"
+                ? "border-signal bg-signal/10 ring-1 ring-signal/40"
+                : "border-line bg-ink/40 hover:border-line-strong"
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold text-text">Light Mode</span>
+              {theme === "light" && <span className="tag">Active</span>}
+            </div>
+            <p className="mt-1 text-xs text-muted">Clean porcelain surfaces optimized for bright daylight workspaces.</p>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

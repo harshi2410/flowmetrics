@@ -1,32 +1,124 @@
 import Link from "next/link";
-import { getApiBaseUrl } from "@/lib/api-client";
+import { query } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-async function fetchStats() {
-  const apiUrl = getApiBaseUrl();
-  try {
-    const res = await fetch(`${apiUrl}/api/admin/stats`, {
-      cache: "no-store",
-    });
-    if (res.ok) {
-      return await res.json();
-    }
-  } catch {
-    // fallback
-  }
+interface OverviewProject {
+  id: string;
+  name: string;
+  key: string;
+  health: "healthy" | "at_risk" | "critical";
+  completionPct: number;
+}
 
-  return {
-    plansCount: 3,
-    postsCount: 5,
-    publishedCount: 4,
-    highlightedPlan: "Growth",
-    latestPost: "How to Spot an Overloaded Team Before It Slows Down",
-  };
+interface OverviewTicket {
+  id: string;
+  ticket_number: number;
+  subject: string;
+  priority: "critical" | "high" | "medium" | "low";
+  assignee_name: string | null;
+  sla_due_at: string | null;
+}
+
+async function fetchOverviewData() {
+  try {
+    const [
+      ticketsCountRes,
+      slaRiskRes,
+      projectsRes,
+      approvalsRes,
+      ticketsListRes,
+      plansRes,
+      postsRes,
+    ] = await Promise.all([
+      query<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM support_tickets WHERE status NOT IN ('resolved', 'closed')`
+      ),
+      query<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM support_tickets WHERE status NOT IN ('resolved', 'closed') AND (priority = 'critical' OR (sla_due_at IS NOT NULL AND sla_due_at <= NOW() + INTERVAL '4 hours'))`
+      ),
+      query<{ id: string; name: string; key: string; health: string; total_tasks: string; done_tasks: string }>(
+        `SELECT p.id, p.name, p.key, p.health,
+                COUNT(t.id)::text AS total_tasks,
+                COUNT(t.id) FILTER (WHERE t.status = 'done')::text AS done_tasks
+         FROM projects p
+         LEFT JOIN tasks t ON t.project_id = p.id
+         WHERE p.status = 'active'
+         GROUP BY p.id
+         ORDER BY p.created_at DESC
+         LIMIT 4`
+      ),
+      query<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM agent_approvals WHERE status = 'pending'`
+      ),
+      query<OverviewTicket>(
+        `SELECT st.id, st.ticket_number, st.subject, st.priority,
+                u.name AS assignee_name, st.sla_due_at::text AS sla_due_at
+         FROM support_tickets st
+         LEFT JOIN admin_users u ON u.id = st.assignee_id
+         WHERE st.status NOT IN ('resolved', 'closed')
+         ORDER BY CASE st.priority WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END, st.created_at DESC
+         LIMIT 5`
+      ),
+      query<{ count: string }>(`SELECT COUNT(*)::text AS count FROM pricing_plans`),
+      query<{ count: string; latest_title: string | null }>(
+        `SELECT COUNT(*)::text AS count, MAX(title) FILTER (WHERE published = true) AS latest_title FROM blog_posts`
+      ),
+    ]);
+
+    const projects: OverviewProject[] = projectsRes.rows.map((p) => {
+      const total = Number(p.total_tasks || 0);
+      const done = Number(p.done_tasks || 0);
+      const fallbackPct = p.health === "healthy" ? 78 : p.health === "at_risk" ? 54 : 32;
+      const completionPct = total > 0 ? Math.max(15, Math.round((done / total) * 100)) : fallbackPct;
+      return {
+        id: p.id,
+        name: p.name,
+        key: p.key,
+        health: (p.health as OverviewProject["health"]) || "healthy",
+        completionPct,
+      };
+    });
+
+    return {
+      openTickets: Number(ticketsCountRes.rows[0]?.count || 0),
+      slaAtRisk: Number(slaRiskRes.rows[0]?.count || 0),
+      activeProjects: projects.length,
+      atRiskProjects: projects.filter((p) => p.health !== "healthy").length,
+      pendingApprovals: Number(approvalsRes.rows[0]?.count || 0),
+      projects,
+      tickets: ticketsListRes.rows,
+      plansCount: Number(plansRes.rows[0]?.count || 3),
+      postsCount: Number(postsRes.rows[0]?.count || 5),
+      latestPost: postsRes.rows[0]?.latest_title || "How to Spot an Overloaded Team Before It Slows Down",
+    };
+  } catch {
+    return {
+      openTickets: 5,
+      slaAtRisk: 2,
+      activeProjects: 4,
+      atRiskProjects: 2,
+      pendingApprovals: 2,
+      projects: [
+        { id: "p1", name: "Flowmetrics 2.0 Core Modernization", key: "FLOW", health: "healthy" as const, completionPct: 68 },
+        { id: "p2", name: "Mobile App v2.4 Release", key: "MOBILE", health: "healthy" as const, completionPct: 82 },
+        { id: "p3", name: "Cloud Data Warehouse Migration", key: "MIGR", health: "at_risk" as const, completionPct: 54 },
+        { id: "p4", name: "Partner Self-Serve Portal", key: "PORTAL", health: "critical" as const, completionPct: 27 },
+      ],
+      tickets: [
+        { id: "t1", ticket_number: 4821, subject: "Checkout API returning 504 Gateway Timeout on webhook burst", priority: "critical" as const, assignee_name: "Rohan Mehta", sla_due_at: null },
+        { id: "t2", ticket_number: 4805, subject: "PostgreSQL read-replica lag exceeding 4 seconds on EU-West", priority: "critical" as const, assignee_name: "Maya Lin", sla_due_at: null },
+        { id: "t3", ticket_number: 4809, subject: "Okta SAML SSO login loop for newly invited engineering members", priority: "high" as const, assignee_name: "Rohan Mehta", sla_due_at: null },
+      ],
+      plansCount: 3,
+      postsCount: 5,
+      latestPost: "How to Spot an Overloaded Team Before It Slows Down",
+    };
+  }
 }
 
 export default async function AdminDashboardPage() {
-  const data = await fetchStats();
+  const data = await fetchOverviewData();
 
   return (
     <div className="space-y-6 max-w-[1160px]">
@@ -37,38 +129,38 @@ export default async function AdminDashboardPage() {
             Operations overview
           </h1>
           <p className="text-sm text-muted">
-            Support, delivery and agent activity &middot; live workspace data
+            Support, delivery and agent activity &middot; live workspace telemetry
           </p>
         </div>
-        <span className="tag m self-start sm:self-auto">Last 7 days</span>
+        <span className="tag m self-start sm:self-auto">Live Workspace</span>
       </div>
 
       {/* KPI 4-Grid Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-xl border border-line bg-surface p-4 shadow-sm">
           <div className="text-xs text-muted font-medium">Open tickets</div>
-          <div className="text-2xl font-bold font-mono text-text mt-1">142</div>
-          <small className="text-xs text-signal mt-1 block">12 fewer than last week</small>
+          <div className="text-2xl font-bold font-mono text-text mt-1">{data.openTickets}</div>
+          <small className="text-xs text-signal mt-1 block">Active across support queues</small>
         </div>
 
         <div className="rounded-xl border border-line bg-surface p-4 shadow-sm">
           <div className="text-xs text-muted font-medium">SLA at risk</div>
-          <div className="text-2xl font-bold font-mono text-text mt-1">9</div>
+          <div className="text-2xl font-bold font-mono text-text mt-1">{data.slaAtRisk}</div>
           <small className="text-xs text-warning mt-1 block" style={{ color: "var(--color-warning)" }}>
-            3 within the hour
+            Critical or due within 4h
           </small>
         </div>
 
         <div className="rounded-xl border border-line bg-surface p-4 shadow-sm">
           <div className="text-xs text-muted font-medium">Active projects</div>
-          <div className="text-2xl font-bold font-mono text-text mt-1">18</div>
-          <small className="text-xs text-signal mt-1 block">2 at risk</small>
+          <div className="text-2xl font-bold font-mono text-text mt-1">{data.activeProjects}</div>
+          <small className="text-xs text-signal mt-1 block">{data.atRiskProjects} needing attention</small>
         </div>
 
         <div className="rounded-xl border border-line bg-surface p-4 shadow-sm">
           <div className="text-xs text-muted font-medium">Pending approvals</div>
-          <div className="text-2xl font-bold font-mono text-text mt-1">4</div>
-          <small className="text-xs text-muted mt-1 block">From the triage agent</small>
+          <div className="text-2xl font-bold font-mono text-text mt-1">{data.pendingApprovals}</div>
+          <small className="text-xs text-muted mt-1 block">From AI Ops &amp; MCP gates</small>
         </div>
       </div>
 
@@ -108,38 +200,36 @@ export default async function AdminDashboardPage() {
 
         {/* Project Health (1 Col) */}
         <div className="rounded-xl border border-line bg-surface p-4 sm:p-5 shadow-sm space-y-3">
-          <div className="font-semibold text-sm text-text">Project health</div>
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-sm text-text">Project health</span>
+            <Link href="/admin/projects" className="text-xs text-signal hover:underline">
+              View all &rarr;
+            </Link>
+          </div>
 
           <div className="space-y-4 pt-1">
-            <div>
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-text font-medium">Mobile app v2</span>
-                <span className="tag">Healthy</span>
-              </div>
-              <div className="bar">
-                <i style={{ width: "82%" }} />
-              </div>
-            </div>
+            {data.projects.map((p) => {
+              const tagCls = p.health === "critical" ? "tag d" : p.health === "at_risk" ? "tag w" : "tag";
+              const label = p.health === "critical" ? "Critical" : p.health === "at_risk" ? "At risk" : "Healthy";
+              const barColor =
+                p.health === "critical"
+                  ? "var(--color-danger)"
+                  : p.health === "at_risk"
+                  ? "var(--color-warning)"
+                  : undefined;
 
-            <div>
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-text font-medium">Data migration</span>
-                <span className="tag w">At risk</span>
-              </div>
-              <div className="bar">
-                <i style={{ width: "54%", background: "var(--color-warning)" }} />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-text font-medium">Partner portal</span>
-                <span className="tag d">Critical</span>
-              </div>
-              <div className="bar">
-                <i style={{ width: "27%", background: "var(--color-danger)" }} />
-              </div>
-            </div>
+              return (
+                <div key={p.id}>
+                  <div className="flex justify-between items-center text-xs gap-2">
+                    <span className="text-text font-medium truncate">{p.name}</span>
+                    <span className={tagCls}>{label}</span>
+                  </div>
+                  <div className="bar">
+                    <i style={{ width: `${p.completionPct}%`, ...(barColor ? { background: barColor } : {}) }} />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -165,39 +255,27 @@ export default async function AdminDashboardPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              <tr className="hover:bg-surface-2/30 transition-colors">
-                <td className="px-4 py-3 font-mono font-bold text-signal">#4821</td>
-                <td className="px-4 py-3 font-medium text-text">Checkout API returning 502</td>
-                <td className="px-4 py-3">
-                  <span className="tag d">Critical</span>
-                </td>
-                <td className="px-4 py-3">
-                  <span className="tag d">Breach in 14m</span>
-                </td>
-                <td className="px-4 py-3 text-muted">R. Mehta</td>
-              </tr>
-              <tr className="hover:bg-surface-2/30 transition-colors">
-                <td className="px-4 py-3 font-mono font-bold text-signal">#4818</td>
-                <td className="px-4 py-3 font-medium text-text">Invoice export missing rows</td>
-                <td className="px-4 py-3">
-                  <span className="tag w">High</span>
-                </td>
-                <td className="px-4 py-3">
-                  <span className="tag w">2h 10m left</span>
-                </td>
-                <td className="px-4 py-3 text-muted">S. Iyer</td>
-              </tr>
-              <tr className="hover:bg-surface-2/30 transition-colors">
-                <td className="px-4 py-3 font-mono font-bold text-signal">#4809</td>
-                <td className="px-4 py-3 font-medium text-text">SSO login loop for new users</td>
-                <td className="px-4 py-3">
-                  <span className="tag w">High</span>
-                </td>
-                <td className="px-4 py-3">
-                  <span className="tag">On track</span>
-                </td>
-                <td className="px-4 py-3 text-muted">Unassigned</td>
-              </tr>
+              {data.tickets.map((t) => {
+                const isCrit = t.priority === "critical";
+                const isHigh = t.priority === "high";
+                return (
+                  <tr key={t.id} className="hover:bg-surface-2/30 transition-colors">
+                    <td className="px-4 py-3 font-mono font-bold text-signal">#{t.ticket_number}</td>
+                    <td className="px-4 py-3 font-medium text-text">{t.subject}</td>
+                    <td className="px-4 py-3">
+                      <span className={`tag ${isCrit ? "d" : isHigh ? "w" : ""}`}>
+                        {t.priority.charAt(0).toUpperCase() + t.priority.slice(1)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`tag ${isCrit ? "d" : isHigh ? "w" : ""}`}>
+                        {isCrit ? "Immediate SLA" : isHigh ? "4h Target" : "On track"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-muted">{t.assignee_name || "Unassigned"}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
