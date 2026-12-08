@@ -34,6 +34,7 @@ export function KanbanBoard() {
   const [filterPriority, setFilterPriority] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [isCreating, setIsCreating] = useState(false);
+  const [defaultProjectId, setDefaultProjectId] = useState<string>("");
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskPriority, setNewTaskPriority] = useState<Task["priority"]>("medium");
   const [newTaskHours, setNewTaskHours] = useState(4);
@@ -47,14 +48,29 @@ export function KanbanBoard() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/operations/tasks", { credentials: "include", headers: getAdminHeaders() });
-      if (!res.ok) {
+      const [tasksRes, projectsRes] = await Promise.all([
+        fetch("/api/operations/tasks", { credentials: "include", headers: getAdminHeaders() }),
+        fetch("/api/operations/projects", { credentials: "include", headers: getAdminHeaders() }),
+      ]);
+      if (!tasksRes.ok) {
         setError("Failed to fetch live tasks from server.");
         setTasks([]);
         return;
       }
-      const data = await res.json();
-      setTasks(data.data || []);
+      const data = await tasksRes.json();
+      const loadedTasks: Task[] = data.data || [];
+      setTasks(loadedTasks);
+
+      if (projectsRes.ok) {
+        const projJson = await projectsRes.json();
+        if (projJson.data?.[0]?.id) {
+          setDefaultProjectId(projJson.data[0].id);
+        } else if (loadedTasks[0]?.project_id) {
+          setDefaultProjectId(loadedTasks[0].project_id);
+        }
+      } else if (loadedTasks[0]?.project_id) {
+        setDefaultProjectId(loadedTasks[0].project_id);
+      }
     } catch (err) {
       console.error("Failed to load tasks:", err);
       setError("Failed to fetch live tasks from server.");
@@ -87,11 +103,12 @@ export function KanbanBoard() {
     if (!newTaskTitle.trim()) return;
 
     try {
+      const targetProjectId = defaultProjectId || tasks[0]?.project_id;
       const res = await fetch("/api/operations/tasks", {
         method: "POST",
         headers: getAdminHeaders(),
         body: JSON.stringify({
-          projectId: "proj-flow-core",
+          projectId: targetProjectId,
           title: newTaskTitle,
           priority: newTaskPriority,
           status: "to_do",
@@ -100,10 +117,9 @@ export function KanbanBoard() {
         }),
       });
       if (res.ok) {
-        const json = await res.json();
-        setTasks((prev) => [json.data, ...prev]);
         setNewTaskTitle("");
         setIsCreating(false);
+        await loadTasks();
       }
     } catch {
       // fallback

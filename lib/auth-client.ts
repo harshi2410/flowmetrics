@@ -13,14 +13,18 @@ export function getAdminAuthToken(): string {
 
 export function getAdminHeaders(): Record<string, string> {
   const token = getAdminAuthToken();
-  let orgId = "flowmetrics-hq-id";
+  let orgId = "flowmetrics-hq";
 
   if (typeof window !== "undefined") {
     try {
       const currentOrg = localStorage.getItem("flowmetrics_current_org");
       if (currentOrg) {
         const parsed = JSON.parse(currentOrg);
-        if (parsed?.id) orgId = parsed.id;
+        if (parsed?.id) {
+          orgId = parsed.id;
+        } else if (parsed?.slug) {
+          orgId = parsed.slug;
+        }
       }
     } catch {
       // ignore

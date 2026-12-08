@@ -52,11 +52,33 @@ export default function AdminLoginPage() {
         }
       }
 
-      // Save verified token to localStorage for authenticated API requests
+      // Save verified token and active organization to localStorage for API requests
       if (typeof window !== "undefined" && accessToken) {
         localStorage.setItem("flowmetrics_admin_token", accessToken);
         localStorage.setItem("flowmetrics_token", accessToken);
         localStorage.setItem("flowmetrics_admin_email", email.trim());
+        try {
+          const orgRes = await fetch("/api/organizations", {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          });
+          if (orgRes.ok) {
+            const orgJson = await orgRes.json();
+            const firstOrg = orgJson.data?.[0];
+            if (firstOrg) {
+              localStorage.setItem(
+                "flowmetrics_current_org",
+                JSON.stringify({
+                  id: firstOrg.id,
+                  name: firstOrg.name,
+                  slug: firstOrg.slug,
+                  role: firstOrg.user_role || "Owner",
+                })
+              );
+            }
+          }
+        } catch {
+          // ignore
+        }
       }
 
       // 2. Call server login action for session cookie
