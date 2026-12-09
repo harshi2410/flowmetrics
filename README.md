@@ -1,7 +1,7 @@
 
 # Flowmetrics — AI-Powered Enterprise Operations Platform
 
-> **Live Deployment**: [https://flowmetrics-xf93.onrender.com](https://flowmetrics-xf93.onrender.com) &nbsp;|&nbsp; **Demo Login**: `admin@flowmetrics.io` / `flowmetrics2026`
+> **Live Deployment**: [https://flowmetrics-xf93.onrender.com](https://flowmetrics-xf93.onrender.com) &nbsp;|&nbsp; 
 
 **Flowmetrics** is a production-oriented, AI-powered Enterprise Operations Platform designed to streamline cross-functional engineering workflows, project delivery, team capacity, enterprise support triage, internal knowledge retrieval, and automated agent execution.
 
