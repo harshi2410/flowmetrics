@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 /*
- * Flowmetrics Design System — Restrained Plum, Violet, Mauve, Blush & Cream Palette
+ * Flowmetrics Design System â€” Restrained Plum, Violet, Mauve, Blush & Cream Palette
  *
- *   #190019  Deep Plum     — Sidebar bg, light headings/ink, dark subtle surface
- *   #2B124C  Royal Violet  — Active sidebar surface, primary hover
- *   #522B5B  Muted Purple  — Solid primary buttons, focus accent
- *   #854F6C  Dusty Mauve   — Links, selected controls, active accents
- *   #DFB6B2  Rose Mauve    — Sparing borders/highlights, dark links
- *   #FBE4D8  Warm Blush    — Sparing soft tint / subtle highlight wash
- *   #FFE9DF  Soft Cream    — Text on dark plum/purple, hero wash
+ *   #190019  Deep Plum     â€” Sidebar bg, light headings/ink, dark subtle surface
+ *   #2B124C  Royal Violet  â€” Active sidebar surface, primary hover
+ *   #522B5B  Muted Purple  â€” Solid primary buttons, focus accent
+ *   #854F6C  Dusty Mauve   â€” Links, selected controls, active accents
+ *   #DFB6B2  Rose Mauve    â€” Sparing borders/highlights, dark links
+ *   #FBE4D8  Warm Blush    â€” Sparing soft tint / subtle highlight wash
+ *   #FFE9DF  Soft Cream    â€” Text on dark plum/purple, hero wash
  */
 
 :root {
@@ -156,7 +156,7 @@ html[data-theme="dark"] {
   --color-info: var(--color-info);
 
   --font-display: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-data: Consolas, "SFMono-Regular", Menlo, monospace;
+  --font-data: "SFMono-Regular", Consolas, Menlo, monospace;
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
@@ -300,6 +300,7 @@ html[data-theme="dark"] .bar i {
   display: block;
   position: relative;
   flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(43, 18, 76, 0.2);
 }
 .logo-mark::after {
   content: "";
@@ -311,6 +312,162 @@ html[data-theme="dark"] .bar i {
   border-left: 2px solid var(--color-cream-light);
   border-bottom: 2px solid var(--color-cream-light);
   border-bottom-left-radius: 1px;
+}
+
+/* ============================================================================
+ * Immersive Auth Experience Animations (scoped strictly to / and /admin/login)
+ * Respects prefers-reduced-motion via the global rule below.
+ * ============================================================================ */
+
+@keyframes fm-auth-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fm-ribbon-drift-a {
+  0%, 100% {
+    transform: translate3d(-1.5%, -1%, 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(2%, 1.5%, 0) rotate(1.5deg);
+  }
+}
+
+@keyframes fm-ribbon-drift-b {
+  0%, 100% {
+    transform: translate3d(1.5%, 1%, 0) rotate(1deg);
+  }
+  50% {
+    transform: translate3d(-2%, -1.5%, 0) rotate(-1.5deg);
+  }
+}
+
+@keyframes fm-orb-breathe {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes fm-orb-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fm-particle-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(0, -14px, 0);
+    opacity: 0.72;
+  }
+}
+
+.fm-auth-enter {
+  animation: fm-auth-enter 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fm-auth-enter-delay {
+  animation: fm-auth-enter 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.fm-ribbon-a {
+  animation: fm-ribbon-drift-a 22s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.fm-ribbon-b {
+  animation: fm-ribbon-drift-b 26s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.fm-orb-core {
+  animation: fm-orb-breathe 5.5s ease-in-out infinite;
+}
+
+.fm-orb-ring {
+  animation: fm-orb-spin 18s linear infinite;
+}
+
+.fm-orb-ring-reverse {
+  animation: fm-orb-spin 28s linear infinite reverse;
+}
+
+.fm-auth-particle {
+  animation: fm-particle-float 7s ease-in-out infinite;
+}
+
+.fm-auth-input {
+  background: rgba(25, 0, 25, 0.55);
+  border: 1px solid rgba(223, 182, 178, 0.18);
+  border-radius: 12px;
+  color: #ffe9df;
+  transition: border-color 0.2s ease, box-shadow 0.25s ease, background-color 0.2s ease;
+}
+
+.fm-auth-input::placeholder {
+  color: rgba(223, 182, 178, 0.45);
+}
+
+.fm-auth-input:focus {
+  outline: none;
+  background: rgba(25, 0, 25, 0.78);
+  border-color: rgba(164, 152, 255, 0.62);
+  box-shadow:
+    0 0 0 3px rgba(116, 138, 255, 0.18),
+    0 0 22px rgba(133, 79, 108, 0.22);
+}
+
+.fm-auth-submit {
+  position: relative;
+  overflow: hidden;
+  background: #522b5b;
+  color: #ffe9df;
+  border: 1px solid rgba(223, 182, 178, 0.22);
+  transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.25s ease;
+}
+
+.fm-auth-submit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 233, 223, 0.22) 50%,
+    transparent 80%
+  );
+  transform: translateX(-115%);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fm-auth-submit:hover:not(:disabled) {
+  background: #2b124c;
+  box-shadow: 0 8px 28px rgba(43, 18, 76, 0.45), 0 0 18px rgba(116, 138, 255, 0.18);
+}
+
+.fm-auth-submit:hover:not(:disabled)::after {
+  transform: translateX(115%);
+}
+
+.fm-auth-submit:active:not(:disabled) {
+  transform: scale(0.99);
 }
 
 @media (prefers-reduced-motion: reduce) {
