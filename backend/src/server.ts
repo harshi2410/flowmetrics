@@ -2,9 +2,9 @@ import { app } from "./app.js";
 import { initializeDatabase } from "./db/init.js";
 import { pool } from "./db/pool.js";
 import { env } from "./config/env.js";
-import next from "next";
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 import type { Server } from "node:http";
 
 const PORT = env.PORT;
@@ -17,31 +17,57 @@ const rootDir =
     ? process.cwd()
     : path.resolve(process.cwd(), "..");
 
-const nextApp = (next as unknown as { default?: typeof next })?.default
-  ? (next as unknown as { default: typeof next }).default({ dev, dir: rootDir })
-  : next({ dev, dir: rootDir });
-const handle = nextApp.getRequestHandler();
+// In development, run Express API-only on :5000 while Next.js runs separately on :3000
+// via `npm run dev` (`next dev --webpack`). This prevents duplicate React instances and
+// Turbopack symlink panics. Set EMBED_NEXT=true only when intentionally serving both from one process.
+const shouldEmbedNext =
+  process.env.EMBED_NEXT === "true" ||
+  (env.NODE_ENV === "production" &&
+    process.env.EMBED_NEXT !== "false" &&
+    fs.existsSync(path.join(rootDir, ".next")));
 
 let server: Server;
 
 async function startServer() {
+  // Fail fast if PostgreSQL is unavailable, missing, or migrations fail — never print "Online".
   await initializeDatabase();
 
-  try {
-    await nextApp.prepare();
-  } catch (nextErr) {
-    console.warn("Next.js preparation notice (falling back or in dev mode):", nextErr);
-  }
+  if (shouldEmbedNext) {
+    // Load Next.js strictly from the root workspace so only ONE copy of React/Next is used.
+    const rootRequire = createRequire(path.join(rootDir, "package.json"));
+    const nextFactory = rootRequire("next") as (opts: {
+      dev: boolean;
+      dir: string;
+      webpack?: boolean;
+    }) => {
+      prepare: () => Promise<void>;
+      getRequestHandler: () => (req: unknown, res: unknown) => Promise<void> | void;
+    };
 
-  // Handle all frontend and non-Express web requests with Next.js handler
-  app.all("*", (req, res) => {
-    return handle(req, res);
-  });
+    const nextApp = nextFactory({ dev, dir: rootDir, webpack: dev ? true : undefined });
+    const handle = nextApp.getRequestHandler();
+    await nextApp.prepare();
+
+    app.all("*", (req, res) => {
+      return handle(req, res);
+    });
+  } else {
+    app.get("/", (_req, res) => {
+      res.status(200).json({
+        success: true,
+        service: "flowmetrics-backend",
+        mode: "api-only",
+        frontendUrl: env.FRONTEND_URL,
+        health: `http://localhost:${PORT}/api/health`,
+      });
+    });
+  }
 
   server = app.listen(PORT, () => {
     console.log(`=================================================`);
     console.log(` Flowmetrics Enterprise Operations Platform      `);
     console.log(` Status:      Online                            `);
+    console.log(` Mode:        ${shouldEmbedNext ? "Unified (API + Next.js)" : "API-only (Frontend at " + env.FRONTEND_URL + ")"}`);
     console.log(` Environment: ${env.NODE_ENV}                  `);
     console.log(` Port:        http://localhost:${PORT}          `);
     console.log(` Health:      http://localhost:${PORT}/api/health`);
@@ -52,7 +78,6 @@ async function startServer() {
   const handleShutdown = async (signal: string) => {
     console.log(`\n[SHUTDOWN] Received ${signal}. Initiating graceful shutdown...`);
 
-    // Force exit after 10 seconds if connections refuse to close
     const forceExitTimer = setTimeout(() => {
       console.error("[SHUTDOWN] Forceful shutdown triggered after timeout.");
       process.exit(1);
@@ -80,7 +105,8 @@ async function startServer() {
   process.on("SIGINT", () => handleShutdown("SIGINT"));
 }
 
-startServer().catch((err) => {
-  console.error("Failed to start server:", err);
+startServer().catch(async (err) => {
+  await pool.end().catch(() => undefined);
+  console.error("Failed to start server:", err instanceof Error ? err.message : err);
   process.exit(1);
 });

@@ -1,5 +1,3 @@
-import { supabase } from "./supabase/client";
-
 export function getApiBaseUrl(): string {
   if (process.env.NEXT_PUBLIC_API_URL) {
     return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
@@ -11,23 +9,12 @@ export function getApiBaseUrl(): string {
   return `http://127.0.0.1:${port}`;
 }
 
-const API_BASE_URL = getApiBaseUrl();
-
 export interface ApiError extends Error {
   status?: number;
   details?: unknown;
 }
 
 export async function getAuthToken(): Promise<string | null> {
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session?.access_token) {
-      return session.access_token;
-    }
-  } catch {
-    // ignore
-  }
-
   if (typeof window !== "undefined") {
     const localToken =
       localStorage.getItem("flowmetrics_token") ||
@@ -62,12 +49,17 @@ export async function apiFetch<T>(
     ...options,
     headers,
     cache: "no-store",
+    credentials: "include",
   });
 
   if (!response.ok) {
-    let errorData: any = {};
+    let errorData: { message?: string; error?: string; details?: unknown } = {};
     try {
-      errorData = await response.json();
+      errorData = (await response.json()) as {
+        message?: string;
+        error?: string;
+        details?: unknown;
+      };
     } catch {
       errorData = { message: response.statusText };
     }

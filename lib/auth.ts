@@ -32,32 +32,44 @@ export async function login(
   let userName = "Flowmetrics Admin";
   let userRole = "admin";
 
+  let accountDisabled = false;
+  let dbUserFound = false;
+
   try {
     await ensureDbInitialized();
 
     const res = await query(
-      `SELECT id, email, password_hash, name, role
+      `SELECT id, email, password_hash, name, role, password_set_at, COALESCE(is_active, true) AS is_active
        FROM admin_users
-       WHERE email = $1`,
+       WHERE LOWER(email) = LOWER($1)`,
       [email]
     );
 
     if (res.rowCount && res.rowCount > 0) {
+      dbUserFound = true;
       const user = res.rows[0];
-      const passwordValid = await verifyPassword(password, user.password_hash);
-      if (passwordValid) {
-        authenticated = true;
-        userId = String(user.id);
-        userName = String(user.name);
-        userRole = String(user.role);
+      if (user.is_active === false) {
+        accountDisabled = true;
+      } else if (user.password_set_at) {
+        const passwordValid = await verifyPassword(password, user.password_hash);
+        if (passwordValid) {
+          authenticated = true;
+          userId = String(user.id);
+          userName = String(user.name);
+          userRole = String(user.role);
+        }
       }
     }
   } catch {
     // Database query fallback
   }
 
-  // Fallback check against configured admin credentials
-  if (!authenticated) {
+  if (accountDisabled) {
+    return { error: "This account has been deactivated and can no longer sign in." };
+  }
+
+  // Fallback ONLY if no DB user row exists (never overrides a real/Google-only/deactivated DB account)
+  if (!authenticated && !dbUserFound) {
     if (email === DEFAULT_ADMIN_EMAIL && password === DEFAULT_ADMIN_PASSWORD) {
       authenticated = true;
     }

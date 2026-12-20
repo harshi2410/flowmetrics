@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { getAdminAuthToken, getAdminHeaders } from "@/lib/auth-client";
+import { getAdminHeaders } from "@/lib/auth-client";
+import { getApiBaseUrl } from "@/lib/api-client";
 import { usePermissions } from "@/lib/use-permissions";
 import { ReadOnlyNotice } from "@/components/ui/PermissionGate";
 import {
@@ -61,19 +62,13 @@ export function ContextGraphManager() {
   const [extracting, setExtracting] = useState(false);
 
   const loadAll = useCallback(async () => {
-    const token = getAdminAuthToken();
-    if (!token) {
-      setError("Sign in with an API session token to manage Context Graph sources.");
-      setLoading(false);
-      return;
-    }
-
     setLoading(true);
     setError(null);
     try {
+      const base = getApiBaseUrl();
       const [srcRes, comRes] = await Promise.all([
-        fetch("/api/context/sources", { headers: getAdminHeaders() }),
-        fetch("/api/context/commitments?limit=50", { headers: getAdminHeaders() }),
+        fetch(`${base}/api/context/sources`, { headers: getAdminHeaders(), credentials: "include" }),
+        fetch(`${base}/api/context/commitments?limit=50`, { headers: getAdminHeaders(), credentials: "include" }),
       ]);
       if (!srcRes.ok || !comRes.ok) {
         setError(`Failed to load context graph (HTTP ${srcRes.ok ? comRes.status : srcRes.status}).`);
@@ -100,9 +95,10 @@ export function ContextGraphManager() {
     setRegistering(true);
     setFeedback(null);
     try {
-      const res = await fetch("/api/context/sources", {
+      const res = await fetch(`${getApiBaseUrl()}/api/context/sources`, {
         method: "POST",
         headers: getAdminHeaders(),
+        credentials: "include",
         body: JSON.stringify({
           sourceType,
           name: sourceName.trim(),
@@ -127,9 +123,10 @@ export function ContextGraphManager() {
   const handleSync = async (sourceId: string) => {
     setFeedback(null);
     try {
-      const res = await fetch(`/api/context/sources/${sourceId}/sync`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/context/sources/${sourceId}/sync`, {
         method: "POST",
         headers: getAdminHeaders(),
+        credentials: "include",
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -157,9 +154,10 @@ export function ContextGraphManager() {
     setExtracting(true);
     setFeedback(null);
     try {
-      const res = await fetch("/api/context/commitments/extract", {
+      const res = await fetch(`${getApiBaseUrl()}/api/context/commitments/extract`, {
         method: "POST",
         headers: getAdminHeaders(),
+        credentials: "include",
         body: JSON.stringify({
           sourceTitle: noteTitle.trim() || "Meeting Notes",
           text: noteText.trim(),
@@ -189,9 +187,10 @@ export function ContextGraphManager() {
   const handleCommitmentStatus = async (id: string, status: Commitment["status"]) => {
     setFeedback(null);
     try {
-      const res = await fetch(`/api/context/commitments/${id}`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/context/commitments/${id}`, {
         method: "PATCH",
         headers: getAdminHeaders(),
+        credentials: "include",
         body: JSON.stringify({ status }),
       });
       if (!res.ok) {

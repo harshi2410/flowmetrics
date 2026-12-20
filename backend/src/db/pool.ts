@@ -1,7 +1,18 @@
 import { Pool } from "pg";
 import dotenv from "dotenv";
+import fs from "node:fs";
+import path from "node:path";
 
-dotenv.config();
+const candidateEnvs = [
+  path.resolve(process.cwd(), "backend", ".env"),
+  path.resolve(process.cwd(), ".env"),
+];
+const envPath = candidateEnvs.find((p) => fs.existsSync(p));
+if (envPath) {
+  dotenv.config({ path: envPath });
+} else {
+  dotenv.config();
+}
 
 const connectionString = process.env.DATABASE_URL;
 

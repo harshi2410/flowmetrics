@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Flowmetrics — Team Productivity & Workload Analytics",
-  description:
-    "Flowmetrics gives managers a clear view of workload, project progress, and team capacity — all in one place.",
+  title: "Flowmetrics — Your AI Workspace",
+  description: "Turn operational chaos into clarity.",
 };
 
 export default function RootLayout({

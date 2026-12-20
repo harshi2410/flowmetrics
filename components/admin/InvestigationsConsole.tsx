@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { getAdminAuthToken, getAdminHeaders } from "@/lib/auth-client";
+import { getAdminHeaders } from "@/lib/auth-client";
+import { getApiBaseUrl } from "@/lib/api-client";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/ui/AdminPrimitives";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icons";
@@ -28,16 +29,13 @@ export function InvestigationsConsole() {
   const [error, setError] = useState<string | null>(null);
 
   const loadList = useCallback(async () => {
-    const token = getAdminAuthToken();
-    if (!token) {
-      setError("Sign in with an API session token to view investigations.");
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/drift/investigations", { headers: getAdminHeaders() });
+      const res = await fetch(`${getApiBaseUrl()}/api/drift/investigations`, {
+        headers: getAdminHeaders(),
+        credentials: "include",
+      });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         setError(body.message || `Failed to load investigations (HTTP ${res.status}).`);
@@ -61,8 +59,9 @@ export function InvestigationsConsole() {
   const openDetail = async (item: InvestigationRow) => {
     setSelected(item);
     try {
-      const res = await fetch(`/api/drift/investigations/${item.id}`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/drift/investigations/${item.id}`, {
         headers: getAdminHeaders(),
+        credentials: "include",
       });
       if (res.ok) {
         const json = await res.json();

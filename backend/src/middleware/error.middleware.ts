@@ -37,6 +37,12 @@ export function errorHandler(
     return;
   }
 
+  // Handle CORS rejection cleanly as 403 instead of unhandled 500
+  if (err.message?.startsWith("CORS policy violation:")) {
+    sendError(res, "Forbidden", err.message, 403);
+    return;
+  }
+
   // Log unhandled server error
   console.error("Unhandled Error:", {
     name: err.name,

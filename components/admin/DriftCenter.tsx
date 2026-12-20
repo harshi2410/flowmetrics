@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { getAdminAuthToken, getAdminHeaders } from "@/lib/auth-client";
+import { getAdminHeaders } from "@/lib/auth-client";
+import { getApiBaseUrl } from "@/lib/api-client";
 import { usePermissions } from "@/lib/use-permissions";
 import { ReadOnlyNotice } from "@/components/ui/PermissionGate";
 import {
@@ -98,14 +99,6 @@ export function DriftCenter() {
   const [resolutionNotes, setResolutionNotes] = useState("");
 
   const loadFindings = useCallback(async () => {
-    const token = getAdminAuthToken();
-    if (!token) {
-      setFindings([]);
-      setError("Sign in with an API session token to view operational drift findings.");
-      setLoading(false);
-      return;
-    }
-
     setLoading(true);
     setError(null);
     try {
@@ -113,8 +106,9 @@ export function DriftCenter() {
       if (filterClass !== "all") params.set("classification", filterClass);
       if (filterStatus !== "all") params.set("status", filterStatus);
 
-      const res = await fetch(`/api/drift/findings?${params.toString()}`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/drift/findings?${params.toString()}`, {
         headers: getAdminHeaders(),
+        credentials: "include",
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -140,9 +134,10 @@ export function DriftCenter() {
     setScanning(true);
     setScanMessage(null);
     try {
-      const res = await fetch("/api/drift/detect", {
+      const res = await fetch(`${getApiBaseUrl()}/api/drift/detect`, {
         method: "POST",
         headers: getAdminHeaders(),
+        credentials: "include",
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -178,9 +173,10 @@ export function DriftCenter() {
     if (!selected) return;
     setActionBusy(true);
     try {
-      const res = await fetch(`/api/drift/findings/${selected.id}/${action}`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/drift/findings/${selected.id}/${action}`, {
         method: "POST",
         headers: getAdminHeaders(),
+        credentials: "include",
         body:
           action === "resolve"
             ? JSON.stringify({ resolutionNotes: resolutionNotes.trim() || undefined })
@@ -212,9 +208,10 @@ export function DriftCenter() {
     if (!selected) return;
     setActionBusy(true);
     try {
-      const res = await fetch(`/api/drift/findings/${selected.id}/propose-remediation`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/drift/findings/${selected.id}/propose-remediation`, {
         method: "POST",
         headers: getAdminHeaders(),
+        credentials: "include",
         body: JSON.stringify({
           actionKind: "create_dependency_task",
           toolName: "create_operations_task",

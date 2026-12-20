@@ -1,27 +1,19 @@
-import { Navbar } from "@/components/landing/Navbar";
-import { Hero } from "@/components/landing/Hero";
-import { Features } from "@/components/landing/Features";
-import { AnalyticsPreview } from "@/components/landing/AnalyticsPreview";
-import { Pricing } from "@/components/landing/Pricing";
-import { Testimonials } from "@/components/landing/Testimonials";
-import { BlogPreview } from "@/components/landing/BlogPreview";
-import { CTA } from "@/components/landing/CTA";
-import { Footer } from "@/components/landing/Footer";
+import { redirect } from "next/navigation";
+import { getCurrentAdmin } from "@/lib/auth/guards";
+import { AuthExperience } from "@/components/auth/AuthExperience";
 
-export default function Home() {
-  return (
-    <>
-      <Navbar />
-      <main>
-        <Hero />
-        <Features />
-        <AnalyticsPreview />
-        <Pricing />
-        <Testimonials />
-        <BlogPreview />
-        <CTA />
-      </main>
-      <Footer />
-    </>
-  );
+export const dynamic = "force-dynamic";
+
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ auth_error?: string }>;
+}) {
+  const user = await getCurrentAdmin();
+  if (user) {
+    redirect("/admin");
+  }
+
+  const params = await searchParams;
+  return <AuthExperience initialAuthError={params.auth_error} />;
 }

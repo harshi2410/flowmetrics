@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { getAdminAuthToken, getAdminHeaders } from "@/lib/auth-client";
+import { getAdminHeaders } from "@/lib/auth-client";
+import { getApiBaseUrl } from "@/lib/api-client";
 
 export interface CallerPermissionsState {
   organizationId: string | null;
@@ -52,19 +53,15 @@ export function usePermissions() {
     let cancelled = false;
 
     async function fetchPermissions() {
-      const token = getAdminAuthToken();
-      if (!token) {
-        if (!cancelled) {
-          setState({ ...INITIAL_STATE, loading: false, error: "Not authenticated with API token." });
-        }
-        return;
-      }
-
       const orgId = resolveCurrentOrgId();
       try {
-        const res = await fetch(`/api/organizations/${encodeURIComponent(orgId)}/me/permissions`, {
-          headers: getAdminHeaders(),
-        });
+        const res = await fetch(
+          `${getApiBaseUrl()}/api/organizations/${encodeURIComponent(orgId)}/me/permissions`,
+          {
+            headers: getAdminHeaders(),
+            credentials: "include",
+          }
+        );
         if (!res.ok) {
           if (!cancelled) {
             setState({ ...INITIAL_STATE, loading: false, error: `HTTP ${res.status}` });

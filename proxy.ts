@@ -4,12 +4,12 @@ const SESSION_COOKIE = "flowmetrics_session";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const isLoginPage = pathname === "/admin/login";
+  const isLoginPage = pathname === "/admin/login" || pathname === "/";
   const sessionToken = request.cookies.get(SESSION_COOKIE)?.value;
   const hasSession = Boolean(sessionToken && sessionToken.trim().length > 0);
 
   if (!isLoginPage && !hasSession) {
-    const loginUrl = new URL("/admin/login", request.url);
+    const loginUrl = new URL("/", request.url);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -21,5 +21,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/", "/admin/:path*"],
 };

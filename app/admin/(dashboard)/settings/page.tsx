@@ -1,4 +1,5 @@
 import { OrganizationSettings } from "@/components/admin/OrganizationSettings";
+import { AccountPasswordCard } from "@/components/admin/AccountPasswordCard";
 import { SectionTabs, SETTINGS_TABS } from "@/components/ui/SectionTabs";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,8 @@ export default function AdminSettingsPage() {
       </div>
 
       <SectionTabs tabs={SETTINGS_TABS} label="Settings sections" />
+
+      <AccountPasswordCard />
 
       <OrganizationSettings />
     </div>

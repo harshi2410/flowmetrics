@@ -25,7 +25,8 @@ import { sendSuccess, sendError } from "./utils/response.js";
 export const app = express();
 
 // Parse client URLs allowlist
-const clientUrls = (env.CLIENT_URL || "")
+const clientUrls = [env.CLIENT_URL, env.FRONTEND_URL]
+  .join(",")
   .split(",")
   .map((url) => url.trim().replace(/\/$/, ""))
   .filter(Boolean);
@@ -45,39 +46,46 @@ app.use(securityHeadersMiddleware);
 // 3. Structured Request Logger
 app.use(structuredLoggerMiddleware);
 
-// 4. Strict CORS Protection
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Allow internal server-to-server or non-browser agents with no origin header
-      if (!origin) {
-        return callback(null, true);
-      }
+// 4. Strict CORS Protection (skips Next.js internal dev/static asset paths if embedded)
+const corsMiddleware = cors({
+  origin: (origin, callback) => {
+    // Allow internal server-to-server or non-browser agents with no origin header
+    if (!origin) {
+      return callback(null, true);
+    }
 
-      const isAllowed =
-        clientUrls.includes(origin) ||
-        (env.NODE_ENV !== "production" && defaultAllowedOrigins.includes(origin)) ||
-        (env.NODE_ENV === "production" && (origin.endsWith(".onrender.com") || origin.endsWith(".vercel.app")));
+    const normalizedOrigin = origin.trim().replace(/\/$/, "");
+    const isAllowed =
+      clientUrls.includes(normalizedOrigin) ||
+      (env.NODE_ENV !== "production" && defaultAllowedOrigins.includes(normalizedOrigin)) ||
+      (env.NODE_ENV === "production" &&
+        (normalizedOrigin.endsWith(".onrender.com") || normalizedOrigin.endsWith(".vercel.app")));
 
-      if (isAllowed) {
-        return callback(null, true);
-      }
+    if (isAllowed) {
+      return callback(null, true);
+    }
 
-      return callback(new Error(`CORS policy violation: Origin '${origin}' is not authorized.`));
-    },
-    credentials: true,
-    methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-    allowedHeaders: [
-      "Content-Type",
-      "Authorization",
-      "X-Request-Id",
-      "X-Organization-Id",
-      "X-Requested-With",
-      "Accept",
-    ],
-    maxAge: 86400,
-  })
-);
+    return callback(new Error(`CORS policy violation: Origin '${origin}' is not authorized.`));
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "X-Request-Id",
+    "X-Organization-Id",
+    "X-Requested-With",
+    "Accept",
+  ],
+  maxAge: 86400,
+});
+
+app.use((req, res, next) => {
+  if (req.path.startsWith("/_next/") || req.path.startsWith("/__nextjs_")) {
+    return next();
+  }
+  return corsMiddleware(req, res, next);
+});
 
 // 5. Enforce Payload Size Limits (1MB maximum)
 app.use(express.json({ limit: "1mb" }));

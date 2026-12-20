@@ -17,10 +17,7 @@ export function adminMiddleware(
     return;
   }
 
-  const role =
-    req.user.role ||
-    req.user.user_metadata?.role ||
-    req.user.app_metadata?.role;
+  const role = req.user.role;
 
   if (role !== "admin" && role !== "owner") {
     sendError(

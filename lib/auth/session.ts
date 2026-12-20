@@ -4,6 +4,7 @@ import { query } from "../db";
 import { ensureDbInitialized } from "../db/init-db";
 
 export const SESSION_COOKIE_NAME = "flowmetrics_session";
+export const JWT_COOKIE_NAME = "flowmetrics_jwt";
 export const SESSION_DURATION_SECONDS = 60 * 60 * 8; // 8 hours
 
 export type AuthenticatedUser = {
@@ -93,7 +94,8 @@ export async function validateSession(
          u.role
        FROM sessions s
        INNER JOIN admin_users u ON s.user_id = u.id
-       WHERE s.session_token = $1`,
+       WHERE s.session_token = $1
+         AND COALESCE(u.is_active, true) = true`,
       [sessionToken]
     );
 
@@ -138,22 +140,6 @@ export async function validateSession(
     };
   }
 
-  // If token is valid string (from previous session)
-  if (sessionToken.length >= 20) {
-    return {
-      id: "fallback-session",
-      sessionToken,
-      userId: "admin-default",
-      expiresAt: new Date(Date.now() + SESSION_DURATION_SECONDS * 1000),
-      user: {
-        id: "admin-default",
-        email: process.env.ADMIN_EMAIL || "admin@flowmetrics.io",
-        name: "Flowmetrics Admin",
-        role: "admin",
-      },
-    };
-  }
-
   return null;
 }
 
@@ -172,6 +158,7 @@ export async function invalidateSession(sessionToken?: string | null): Promise<v
 
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE_NAME);
+  cookieStore.delete(JWT_COOKIE_NAME);
 }
 
 /**

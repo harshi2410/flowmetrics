@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout } from "@/lib/auth";
 import { getAdminAuthToken } from "@/lib/auth-client";
+import { getApiBaseUrl } from "@/lib/api-client";
 import { usePermissions } from "@/lib/use-permissions";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Icon, type IconName } from "@/components/ui/Icons";
@@ -110,10 +111,12 @@ export function Sidebar({ initialUser }: { initialUser?: SidebarUser | null }) {
     let cancelled = false;
     async function loadIdentity() {
       const token = getAdminAuthToken();
-      if (!token) return;
       try {
-        const res = await fetch("/api/organizations", {
-          headers: { Authorization: `Bearer ${token}` },
+        const headers: Record<string, string> = {};
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await fetch(`${getApiBaseUrl()}/api/organizations`, {
+          headers,
+          credentials: "include",
         });
         if (!res.ok) return;
         const json = await res.json();
@@ -341,7 +344,19 @@ export function Sidebar({ initialUser }: { initialUser?: SidebarUser | null }) {
               <Icon name="external" className="h-3.5 w-3.5 shrink-0" />
               <span className={collapsed ? "md:hidden" : ""}>Website</span>
             </Link>
-            <form action={logout}>
+            <form
+              action={logout}
+              onSubmit={() => {
+                try {
+                  localStorage.removeItem("flowmetrics_token");
+                  localStorage.removeItem("flowmetrics_admin_token");
+                  localStorage.removeItem("flowmetrics_current_org");
+                  localStorage.removeItem("flowmetrics_admin_email");
+                } catch {
+                  // ignore
+                }
+              }}
+            >
               <button
                 type="submit"
                 className={`flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-xs text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-accent cursor-pointer ${

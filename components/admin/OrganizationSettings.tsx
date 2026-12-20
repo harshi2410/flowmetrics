@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/Button";
 import { getAdminAuthToken } from "@/lib/auth-client";
+import { getApiBaseUrl } from "@/lib/api-client";
 import {
   Badge,
   Card,
@@ -64,21 +65,16 @@ export function OrganizationSettings() {
   };
 
   const loadOrg = useCallback(async () => {
-    const token = getAdminAuthToken();
-    if (!token) {
-      setOrg(null);
-      setLoadError(
-        "No backend API session token found. Sign in to manage workspace settings."
-      );
-      setLoading(false);
-      return;
-    }
-
     setLoading(true);
     setLoadError(null);
     try {
-      const res = await fetch("/api/organizations", {
-        headers: { Authorization: `Bearer ${token}` },
+      const token = getAdminAuthToken();
+      const headers: Record<string, string> = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const res = await fetch(`${getApiBaseUrl()}/api/organizations`, {
+        headers,
+        credentials: "include",
       });
       if (!res.ok) {
         setOrg(null);
@@ -132,13 +128,16 @@ export function OrganizationSettings() {
 
     try {
       const token = getAdminAuthToken();
-      const res = await fetch(`/api/organizations/${org.slug || org.id}`, {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        "X-Organization-Id": org.slug || org.id,
+      };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const res = await fetch(`${getApiBaseUrl()}/api/organizations/${org.slug || org.id}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: token ? `Bearer ${token}` : "",
-          "X-Organization-Id": org.slug || org.id,
-        },
+        headers,
+        credentials: "include",
         body: JSON.stringify({
           name: name.trim(),
           timezone,

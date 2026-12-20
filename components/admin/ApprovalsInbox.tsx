@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { getAdminHeaders, getAdminAuthToken } from "@/lib/auth-client";
+import { getAdminHeaders } from "@/lib/auth-client";
+import { getApiBaseUrl } from "@/lib/api-client";
 import { usePermissions } from "@/lib/use-permissions";
 import { ReadOnlyNotice } from "@/components/ui/PermissionGate";
 import {
@@ -46,16 +47,13 @@ export function ApprovalsInbox() {
   const [filter, setFilter] = useState<"all" | "pending" | "resolved">("pending");
 
   const loadApprovals = useCallback(async () => {
-    const token = getAdminAuthToken();
-    if (!token) {
-      setError("Sign in with an API session token to view approval requests.");
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/agents/approvals", { headers: getAdminHeaders() });
+      const res = await fetch(`${getApiBaseUrl()}/api/agents/approvals`, {
+        headers: getAdminHeaders(),
+        credentials: "include",
+      });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         setError(body.message || `Failed to load approvals (HTTP ${res.status}).`);
@@ -78,9 +76,10 @@ export function ApprovalsInbox() {
     setBusyId(id);
     setActionFeedback(null);
     try {
-      const res = await fetch(`/api/agents/approvals/${id}/review`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/agents/approvals/${id}/review`, {
         method: "POST",
         headers: getAdminHeaders(),
+        credentials: "include",
         body: JSON.stringify({
           action,
           comment: `Operator marked as ${action} from Approvals Inbox.`,
