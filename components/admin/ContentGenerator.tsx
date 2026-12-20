@@ -301,7 +301,7 @@ export function ContentGenerator() {
                     }}
                     className={`flex flex-col items-center justify-center rounded-lg border p-2.5 text-center transition-all ${
                       active
-                        ? "border-signal bg-signal/10 text-signal font-semibold shadow-[0_0_15px_-3px_rgba(67,224,198,0.2)]"
+                        ? "border-link bg-surface-subtle text-link font-semibold shadow-xs"
                         : "border-line bg-ink/50 text-muted hover:border-line hover:text-text"
                     }`}
                   >

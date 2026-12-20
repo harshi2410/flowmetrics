@@ -40,6 +40,14 @@
       "destination": "https://flowmetrics-xf93.onrender.com/api/mcp/:path*"
     },
     {
+      "source": "/api/context/:path*",
+      "destination": "https://flowmetrics-xf93.onrender.com/api/context/:path*"
+    },
+    {
+      "source": "/api/drift/:path*",
+      "destination": "https://flowmetrics-xf93.onrender.com/api/drift/:path*"
+    },
+    {
       "source": "/api/pricing/:path*",
       "destination": "https://flowmetrics-xf93.onrender.com/api/pricing/:path*"
     },

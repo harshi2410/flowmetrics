@@ -81,7 +81,7 @@ export function PricingPlanEditor({ plan }: { plan: PricingPlan }) {
       onSubmit={handleSubmit}
       className={`flex flex-col rounded-xl border p-5 sm:p-6 transition-colors ${
         highlighted
-          ? "border-signal/50 bg-surface shadow-[0_10px_30px_-15px_rgba(67,224,198,0.2)]"
+          ? "border-link bg-surface shadow-sm"
           : "border-line bg-surface"
       }`}
     >

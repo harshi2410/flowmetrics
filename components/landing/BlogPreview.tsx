@@ -40,11 +40,11 @@ export async function BlogPreview() {
   const blogPosts = (await fetchBlogPosts()).slice(0, 4);
 
   return (
-    <section id="blog" className="border-t border-line/70 bg-surface/40">
+    <section id="blog" className="border-t border-line bg-surface-subtle">
       <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
         <div className="flex items-end justify-between gap-4">
           <div className="max-w-lg">
-            <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-text sm:text-3xl">
               From the blog
             </h2>
             <p className="mt-3 text-muted">
@@ -58,14 +58,14 @@ export async function BlogPreview() {
             <Link
               key={post.slug}
               href={`/blog/${post.slug}`}
-              className="group flex flex-col rounded-xl border border-line bg-ink p-6 transition-colors hover:border-signal/50"
+              className="group flex flex-col rounded-xl border border-line bg-surface p-6 shadow-xs transition-colors hover:border-line-strong"
             >
               {post.featured && (
-                <span className="mb-3 w-fit rounded-full bg-signal/15 px-2.5 py-0.5 text-xs font-semibold tracking-wider text-signal uppercase">
+                <span className="mb-3 w-fit rounded-full border border-link/20 bg-link/10 px-2.5 py-0.5 text-xs font-semibold tracking-wider text-link uppercase">
                   FEATURED
                 </span>
               )}
-              <h3 className="font-display text-lg font-semibold leading-snug transition-colors group-hover:text-signal">
+              <h3 className="font-display text-lg font-semibold leading-snug text-text transition-colors group-hover:text-link">
                 {post.title}
               </h3>
               <p className="mt-2.5 flex-1 text-sm leading-relaxed text-muted">

@@ -13,7 +13,10 @@
     "start:next": "next start",
     "lint": "eslint",
     "db:init": "tsx scripts/init-db.ts",
-    "db:seed": "tsx scripts/init-db.ts"
+    "db:seed": "tsx scripts/init-db.ts",
+    "db:seed:demo": "tsx backend/src/db/seed-demo.ts",
+    "db:reset:demo": "tsx backend/src/db/seed-demo.ts --reset",
+    "db:seed:demo:reset": "tsx backend/src/db/seed-demo.ts --reset"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.115.0",

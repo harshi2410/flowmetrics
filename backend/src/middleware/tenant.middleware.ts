@@ -3,6 +3,12 @@ import { AuthenticatedRequest } from "./auth.middleware.js";
 import { query } from "../db/pool.js";
 import { sendError } from "../utils/response.js";
 import { organizationRepository } from "../modules/organizations/organization.repository.js";
+import { auditRepository } from "../modules/audit/audit.repository.js";
+import {
+  CANONICAL_ROLE_PERMISSIONS,
+  hasPermission,
+  mapLegacyRole,
+} from "../modules/organizations/permission.policy.js";
 
 export interface OrganizationMembership {
   id: string;
@@ -103,8 +109,9 @@ export async function tenantMiddleware(
 
       if (memberRes.rowCount > 0) {
         const first = memberRes.rows[0];
+        const normalizedRole = mapLegacyRole(first.role_id);
         const permissions: string[] = [];
-        if (first.role_id === "owner") permissions.push("*");
+        if (normalizedRole === "owner") permissions.push("*");
         for (const r of memberRes.rows) {
           if (r.permission_id && !permissions.includes(r.permission_id)) {
             permissions.push(r.permission_id);
@@ -116,8 +123,8 @@ export async function tenantMiddleware(
           org_name: first.org_name,
           org_slug: first.org_slug,
           user_id: first.user_id,
-          role_id: first.role_id,
-          role_name: first.role_name,
+          role_id: normalizedRole,
+          role_name: normalizedRole.charAt(0).toUpperCase() + normalizedRole.slice(1),
           status: first.status,
           permissions,
         };
@@ -133,14 +140,8 @@ export async function tenantMiddleware(
         const members = await organizationRepository.listMembers(org.id);
         const userMember = members.find((m) => m.user_id === req.user?.id && m.status === "active");
         if (userMember) {
-          const perms: string[] = [];
-          if (userMember.role_id === "owner") {
-            perms.push("*");
-          } else if (userMember.role_id === "org_admin" || userMember.role_id === "operations_manager") {
-            perms.push("organization.read", "organization.manage", "members.read", "members.invite", "members.manage");
-          } else {
-            perms.push("organization.read", "members.read");
-          }
+          const normalizedRole = mapLegacyRole(userMember.role_id);
+          const perms = [...CANONICAL_ROLE_PERMISSIONS[normalizedRole]];
 
           memberRow = {
             member_id: userMember.member_id,
@@ -148,8 +149,8 @@ export async function tenantMiddleware(
             org_name: org.name,
             org_slug: org.slug,
             user_id: userMember.user_id,
-            role_id: userMember.role_id,
-            role_name: userMember.role_name,
+            role_id: normalizedRole,
+            role_name: normalizedRole.charAt(0).toUpperCase() + normalizedRole.slice(1),
             status: userMember.status,
             permissions: perms,
           };
@@ -199,9 +200,28 @@ export function requirePermission(permission: string) {
       return;
     }
 
-    // Owner or superuser with wildcard permission
-    if (req.permissions.includes("*") || req.permissions.includes(permission)) {
+    // Single canonical permission check
+    if (hasPermission(req.permissions, permission)) {
       return next();
+    }
+
+    // Record denied authorization attempts in immutable audit log (fire-and-forget)
+    if (req.organizationId && req.user) {
+      void auditRepository.logAction({
+        orgId: req.organizationId,
+        actorId: req.user.id,
+        actorEmail: req.user.email,
+        action: "authorization.denied",
+        resourceType: "endpoint",
+        resourceId: `${req.method} ${req.originalUrl || req.path}`,
+        metadata: {
+          role: req.membership?.roleId || req.user.role,
+          requiredPermission: permission,
+          result: "denied",
+        },
+        ipAddress: req.ip,
+        userAgent: req.get?.("user-agent"),
+      }).catch(() => undefined);
     }
 
     sendError(
@@ -209,7 +229,7 @@ export function requirePermission(permission: string) {
       "Forbidden",
       `Insufficient permissions. Required permission: '${permission}'.`,
       403,
-      { requiredPermission: permission, assignedPermissions: req.permissions }
+      { requiredPermission: permission, role: req.membership?.roleId }
     );
   };
 }

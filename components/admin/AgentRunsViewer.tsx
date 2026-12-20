@@ -144,7 +144,7 @@ export function AgentRunsViewer() {
 
       {/* Trace Drawer / Modal */}
       {selectedRun && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-plum-deep/55 p-4 backdrop-blur-xs">
           <div className="w-full max-w-2xl rounded-xl border border-line bg-surface p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div>

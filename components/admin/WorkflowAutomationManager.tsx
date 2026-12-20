@@ -78,21 +78,8 @@ export function WorkflowAutomationManager() {
         setName("");
         setDescription("");
       }
-    } catch {
-      const temp: WorkflowRule = {
-        id: "wf-" + Date.now(),
-        name,
-        description,
-        trigger_event: triggerEvent,
-        conditions: { field: filterField, value: filterValue },
-        actions: [{ action: actionType, agentType, shadowMode: false }],
-        is_active: true,
-        created_at: new Date().toISOString(),
-      };
-      setRules((prev) => [temp, ...prev]);
-      setIsCreating(false);
-      setName("");
-      setDescription("");
+    } catch (err) {
+      console.error("Failed to create workflow rule:", err);
     }
   };
 
@@ -110,12 +97,12 @@ export function WorkflowAutomationManager() {
       if (res.ok) {
         const json = await res.json();
         setSimulationResult(json.data);
+      } else {
+        setSimulationResult(null);
       }
-    } catch {
-      setSimulationResult({
-        matchedRules: 1,
-        triggeredActions: [{ rule: "Auto-Triage Critical Inbound Tickets", action: "invoke_agent" }],
-      });
+    } catch (err) {
+      console.error("Failed to simulate workflow trigger:", err);
+      setSimulationResult(null);
     } finally {
       setSimulating(false);
     }
@@ -142,7 +129,7 @@ export function WorkflowAutomationManager() {
           </button>
           <button
             onClick={() => setIsCreating(true)}
-            className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-90 flex items-center gap-1.5"
+            className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-signal-text shadow-sm hover:opacity-90 flex items-center gap-1.5"
           >
             <span>➕</span>
             <span>New Rule</span>
@@ -152,8 +139,8 @@ export function WorkflowAutomationManager() {
 
       {/* Simulation Result Banner */}
       {simulationResult && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs space-y-1">
-          <div className="font-semibold text-emerald-400 flex items-center gap-1.5">
+        <div className="rounded-xl border border-success/30 bg-success/10 p-4 text-xs space-y-1">
+          <div className="font-semibold text-success flex items-center gap-1.5">
             <span>✓</span>
             <span>Event Simulated Successfully: Matched {simulationResult.matchedRules} Rule(s)</span>
           </div>
@@ -248,7 +235,7 @@ export function WorkflowAutomationManager() {
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+              className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-signal-text hover:opacity-90"
             >
               Save Rule
             </button>
@@ -279,7 +266,7 @@ export function WorkflowAutomationManager() {
                   <span className="rounded bg-signal/15 px-2 py-0.5 text-[10px] font-mono text-signal">
                     ON: {r.trigger_event}
                   </span>
-                  <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[9px] font-bold text-emerald-400 uppercase">
+                  <span className="rounded bg-success/12 px-2 py-0.5 text-[9px] font-bold text-success uppercase">
                     Active
                   </span>
                 </div>

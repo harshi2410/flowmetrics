@@ -62,7 +62,8 @@ export class AgentService {
       approvalId,
       input.action === "approve" ? "approved" : "rejected",
       userId,
-      input.comment
+      input.comment,
+      orgId
     );
     if (!resolved) {
       throw new Error("Approval request not found or already resolved");

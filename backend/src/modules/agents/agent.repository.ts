@@ -365,28 +365,45 @@ export class AgentRepository {
     approvalId: string,
     status: "approved" | "rejected",
     reviewerUserId: string,
-    comment?: string
+    comment?: string,
+    orgId?: string
   ): Promise<AgentApprovalRow | null> {
     const safeReviewer = safeUuid(reviewerUserId);
     try {
-      const sql = `
+      const sql = orgId
+        ? `
+        UPDATE agent_approvals
+        SET status = $1, reviewed_by = $2, reviewer_comment = $3, reviewed_at = NOW()
+        WHERE id = $4 AND organization_id = $5 AND status = 'pending'
+        RETURNING *
+      `
+        : `
         UPDATE agent_approvals
         SET status = $1, reviewed_by = $2, reviewer_comment = $3, reviewed_at = NOW()
         WHERE id = $4 AND status = 'pending'
         RETURNING *
       `;
-      const res = await query<AgentApprovalRow>(sql, [status, safeReviewer, comment || null, approvalId]);
+      const params = orgId
+        ? [status, safeReviewer, comment || null, approvalId, orgId]
+        : [status, safeReviewer, comment || null, approvalId];
+      const res = await query<AgentApprovalRow>(sql, params);
       if (res.rowCount > 0 && res.rows[0]) return res.rows[0];
     } catch {
       if (safeReviewer) {
         try {
-          const retryRes = await query<AgentApprovalRow>(
-            `UPDATE agent_approvals
-             SET status = $1, reviewed_by = NULL, reviewer_comment = $2, reviewed_at = NOW()
-             WHERE id = $3 AND status = 'pending'
-             RETURNING *`,
-            [status, comment || null, approvalId]
-          );
+          const retrySql = orgId
+            ? `UPDATE agent_approvals
+               SET status = $1, reviewed_by = NULL, reviewer_comment = $2, reviewed_at = NOW()
+               WHERE id = $3 AND organization_id = $4 AND status = 'pending'
+               RETURNING *`
+            : `UPDATE agent_approvals
+               SET status = $1, reviewed_by = NULL, reviewer_comment = $2, reviewed_at = NOW()
+               WHERE id = $3 AND status = 'pending'
+               RETURNING *`;
+          const retryParams = orgId
+            ? [status, comment || null, approvalId, orgId]
+            : [status, comment || null, approvalId];
+          const retryRes = await query<AgentApprovalRow>(retrySql, retryParams);
           if (retryRes.rowCount > 0 && retryRes.rows[0]) return retryRes.rows[0];
         } catch {
           // fallback
@@ -395,7 +412,7 @@ export class AgentRepository {
     }
 
     const item = memApprovals.get(approvalId);
-    if (item && item.status === "pending") {
+    if (item && item.status === "pending" && (!orgId || item.organization_id === orgId)) {
       item.status = status;
       item.reviewed_by = reviewerUserId;
       item.reviewer_comment = comment || null;

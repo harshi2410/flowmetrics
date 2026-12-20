@@ -1,4 +1,5 @@
 import { SlaManagement } from "@/components/admin/SlaManagement";
+import { SectionTabs, SUPPORT_TABS } from "@/components/ui/SectionTabs";
 
 export const dynamic = "force-dynamic";
 
@@ -9,17 +10,19 @@ export const metadata = {
 
 export default function AdminSlaPage() {
   return (
-    <div>
+    <div className="space-y-6">
       <div className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-text">SLA Policies</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-text">
+          Incidents &amp; Support
+        </h1>
         <p className="text-sm text-muted">
-          Enterprise response and resolution time obligations across incident priority tiers.
+          Response and resolution targets that establish expected state for SLA risk flags.
         </p>
       </div>
 
-      <div className="mt-8">
-        <SlaManagement />
-      </div>
+      <SectionTabs tabs={SUPPORT_TABS} label="Incidents and support sections" />
+
+      <SlaManagement />
     </div>
   );
 }

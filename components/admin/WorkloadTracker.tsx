@@ -1,7 +1,17 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { getAdminHeaders, getAdminAuthToken } from "@/lib/auth-client";
+import {
+  Badge,
+  Card,
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  StatCard,
+} from "@/components/ui/AdminPrimitives";
+import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icons";
 
 interface MemberWorkload {
   userId: string;
@@ -18,178 +28,191 @@ interface MemberWorkload {
 export function WorkloadTracker() {
   const [workload, setWorkload] = useState<MemberWorkload[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const loadWorkload = async () => {
+  const loadWorkload = useCallback(async () => {
     const token = getAdminAuthToken();
     if (!token) {
+      setWorkload([]);
+      setError("Sign in with an API session token to load live team workload.");
       setLoading(false);
       return;
     }
+
     setLoading(true);
+    setError(null);
     try {
-      const res = await fetch("/api/operations/workload", { headers: getAdminHeaders() });
-      if (res.ok) {
-        const data = await res.json();
-        setWorkload(data.data || []);
-      } else {
-        // Fallback for seamless UI
-        setWorkload([
-          {
-            userId: "u-1",
-            name: "Sarah Chen",
-            email: "sarah@flowmetrics.io",
-            assignedHours: 36,
-            completedHours: 24,
-            capacityHours: 40,
-            utilizationRate: 90,
-            isOverloaded: false,
-            activeTaskCount: 4,
-          },
-          {
-            userId: "u-2",
-            name: "Marcus Vance",
-            email: "marcus@flowmetrics.io",
-            assignedHours: 46,
-            completedHours: 12,
-            capacityHours: 40,
-            utilizationRate: 115,
-            isOverloaded: true,
-            activeTaskCount: 6,
-          },
-          {
-            userId: "u-3",
-            name: "Alex Rivera",
-            email: "alex@flowmetrics.io",
-            assignedHours: 22,
-            completedHours: 18,
-            capacityHours: 40,
-            utilizationRate: 55,
-            isOverloaded: false,
-            activeTaskCount: 3,
-          },
-        ]);
+      const res = await fetch("/api/operations/workload", {
+        headers: getAdminHeaders(),
+      });
+      if (!res.ok) {
+        setWorkload([]);
+        setError(`Unable to load workload metrics (HTTP ${res.status}).`);
+        return;
       }
+      const data = await res.json();
+      setWorkload(Array.isArray(data.data) ? data.data : []);
     } catch {
-      // fallback
+      setWorkload([]);
+      setError("Network error while reaching /api/operations/workload.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadWorkload();
-  }, []);
+    void loadWorkload();
+  }, [loadWorkload]);
 
   const totalAssigned = workload.reduce((acc, m) => acc + m.assignedHours, 0);
   const totalCapacity = workload.reduce((acc, m) => acc + m.capacityHours, 0);
-  const avgUtilization = totalCapacity > 0 ? Math.round((totalAssigned / totalCapacity) * 100) : 0;
+  const avgUtilization =
+    totalCapacity > 0 ? Math.round((totalAssigned / totalCapacity) * 100) : 0;
   const overloadedCount = workload.filter((m) => m.isOverloaded).length;
 
   return (
     <div className="space-y-6">
-      {/* High-Level Fleet Capacity Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-line bg-surface p-4 shadow-sm">
-          <div className="text-xs text-muted">Fleet Utilization</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono text-text">{avgUtilization}%</span>
-            <span className="text-[10px] text-muted">of total capacity</span>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-line bg-surface p-4 shadow-sm">
-          <div className="text-xs text-muted">Total Assigned Hours</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono text-signal">{totalAssigned}h</span>
-            <span className="text-[10px] text-muted">/ {totalCapacity}h pool</span>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-line bg-surface p-4 shadow-sm">
-          <div className="text-xs text-muted">Overallocated Engineers</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className={`text-2xl font-bold font-mono ${overloadedCount > 0 ? "text-rose-400" : "text-emerald-400"}`}>
-              {overloadedCount}
-            </span>
-            <span className="text-[10px] text-muted">&gt;100% capacity</span>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-line bg-surface p-4 shadow-sm">
-          <div className="text-xs text-muted">Active Sprints Staffing</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono text-emerald-400">Balanced</span>
-            <span className="text-[10px] text-muted">Stable velocity</span>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Team utilization"
+          value={`${avgUtilization}%`}
+          hint="Of total weekly capacity"
+          icon="workload"
+        />
+        <StatCard
+          label="Assigned hours"
+          value={`${totalAssigned}h`}
+          hint={`Across ${totalCapacity}h capacity pool`}
+          icon="clock"
+        />
+        <StatCard
+          label="Overallocated members"
+          value={overloadedCount}
+          hint="Above 100% weekly capacity"
+          tone={overloadedCount > 0 ? "danger" : "success"}
+          icon="alert"
+        />
+        <StatCard
+          label="Capacity posture"
+          value={
+            workload.length === 0
+              ? "—"
+              : overloadedCount > 0
+                ? "Strained"
+                : "Balanced"
+          }
+          hint={
+            workload.length === 0
+              ? "No team records loaded"
+              : `${workload.length} team member${workload.length === 1 ? "" : "s"} tracked`
+          }
+          tone={
+            workload.length === 0
+              ? "default"
+              : overloadedCount > 0
+                ? "warning"
+                : "success"
+          }
+          icon="teams"
+        />
       </div>
 
-      {/* Engineer Allocation Table */}
-      <div className="rounded-xl border border-line bg-surface overflow-hidden shadow-sm">
-        <div className="border-b border-line px-5 py-4 flex items-center justify-between">
+      <Card className="overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-text">Team Workload Distribution</h3>
-            <p className="text-xs text-muted">Track engineering hours against weekly capacity quotas.</p>
+            <h2 className="text-sm font-semibold text-text">
+              Team Workload Distribution
+            </h2>
+            <p className="text-xs text-muted">
+              Engineering hours compared against weekly capacity quotas.
+            </p>
           </div>
-          <button
-            onClick={loadWorkload}
-            className="rounded-lg border border-line bg-ink px-2.5 py-1 text-xs text-muted hover:text-text"
-          >
-            🔄 Refresh
-          </button>
+          <Button variant="secondary" size="sm" onClick={loadWorkload}>
+            <Icon name="refresh" className="h-3.5 w-3.5" />
+            Refresh
+          </Button>
         </div>
 
-        <div className="divide-y divide-line">
-          {workload.map((m) => (
-            <div key={m.userId} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-3 min-w-[200px]">
-                <div className="h-9 w-9 rounded-full bg-signal/20 flex items-center justify-center font-bold text-signal text-sm">
-                  {m.name[0]}
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-text flex items-center gap-2">
-                    <span>{m.name}</span>
-                    {m.isOverloaded && (
-                      <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-400 uppercase tracking-wider">
-                        Overloaded
-                      </span>
-                    )}
+        <div className="p-5">
+          {loading ? (
+            <LoadingSkeleton rows={4} />
+          ) : error ? (
+            <ErrorState
+              title="Workload data unavailable"
+              description={error}
+              onRetry={loadWorkload}
+            />
+          ) : workload.length === 0 ? (
+            <EmptyState
+              icon="workload"
+              title="No workload metrics yet"
+              description="Assign tasks with estimated hours to workspace members to see capacity utilization here."
+            />
+          ) : (
+            <div className="divide-y divide-line">
+              {workload.map((m) => (
+                <div
+                  key={m.userId}
+                  className="flex flex-col justify-between gap-4 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+                >
+                  <div className="flex min-w-[200px] items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-signal">
+                      {(m.name || m.email || "?").charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-text">
+                        <span className="truncate">{m.name}</span>
+                        {m.isOverloaded && (
+                          <Badge tone="danger">Overloaded</Badge>
+                        )}
+                      </div>
+                      <div className="truncate text-[11px] text-muted">
+                        {m.email}
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-[11px] text-muted">{m.email}</div>
-                </div>
-              </div>
 
-              {/* Progress & Utilization Bar */}
-              <div className="flex-1 max-w-md space-y-1.5">
-                <div className="flex justify-between text-xs font-mono">
-                  <span className="text-muted">
-                    {m.assignedHours}h assigned / {m.capacityHours}h capacity
-                  </span>
-                  <span className={m.isOverloaded ? "text-rose-400 font-bold" : "text-signal"}>
-                    {m.utilizationRate}%
-                  </span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-ink overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all ${
-                      m.isOverloaded ? "bg-rose-500" : m.utilizationRate > 80 ? "bg-amber-400" : "bg-signal"
-                    }`}
-                    style={{ width: `${Math.min(100, m.utilizationRate)}%` }}
-                  />
-                </div>
-              </div>
+                  <div className="max-w-md flex-1 space-y-1.5">
+                    <div className="flex justify-between font-mono text-xs">
+                      <span className="text-muted">
+                        {m.assignedHours}h assigned / {m.capacityHours}h capacity
+                      </span>
+                      <span
+                        className={
+                          m.isOverloaded
+                            ? "font-semibold text-danger"
+                            : "text-signal"
+                        }
+                      >
+                        {m.utilizationRate}%
+                      </span>
+                    </div>
+                    <div className="bar">
+                      <i
+                        style={{
+                          width: `${Math.min(100, m.utilizationRate)}%`,
+                          ...(m.isOverloaded
+                            ? { background: "var(--color-danger)" }
+                            : m.utilizationRate > 85
+                              ? { background: "var(--color-warning)" }
+                              : {}),
+                        }}
+                      />
+                    </div>
+                  </div>
 
-              {/* Task Count Badge */}
-              <div className="flex items-center gap-4 text-xs font-mono">
-                <div className="text-right">
-                  <div className="text-text font-bold">{m.activeTaskCount}</div>
-                  <div className="text-[10px] text-muted">Active Tasks</div>
+                  <div className="text-right font-mono text-xs">
+                    <div className="font-semibold text-text">
+                      {m.activeTaskCount}
+                    </div>
+                    <div className="text-[10px] text-muted">Active Tasks</div>
+                  </div>
                 </div>
-              </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

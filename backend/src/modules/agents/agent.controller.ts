@@ -2,6 +2,11 @@ import { Response } from "express";
 import { TenantRequest } from "../../middleware/tenant.middleware.js";
 import { agentService } from "./agent.service.js";
 import { toolRegistry } from "./tool.registry.js";
+import { auditRepository } from "../audit/audit.repository.js";
+import {
+  canPermissionsApproveRisk,
+  requiredApprovalPermissionForRisk,
+} from "../organizations/permission.policy.js";
 import {
   ExecuteAgentSchema,
   ReviewApprovalSchema,
@@ -50,7 +55,7 @@ export class AgentController {
     try {
       const { id } = req.params;
       const trace = await agentService.getExecutionTrace(id);
-      if (!trace.execution) {
+      if (!trace.execution || trace.execution.organization_id !== req.organizationId) {
         sendError(res, "NotFound", "Execution not found", 404);
         return;
       }
@@ -100,6 +105,40 @@ export class AgentController {
       }
       const { id } = req.params;
       const validated = ReviewApprovalSchema.parse(req.body);
+
+      // Risk-tiered approval gate: high/critical risk requires Owner (agents.approve.high)
+      const list = await agentService.listApprovals(req.organizationId);
+      const target = list.find((a) => a.id === id);
+      if (!target) {
+        sendError(res, "NotFound", "Approval request not found", 404);
+        return;
+      }
+
+      if (!canPermissionsApproveRisk(req.permissions, target.risk_level)) {
+        const needed = requiredApprovalPermissionForRisk(target.risk_level);
+        void auditRepository.logAction({
+          orgId: req.organizationId,
+          actorId: req.user?.id,
+          actorEmail: req.user?.email || "unknown@flowmetrics.local",
+          action: "authorization.denied",
+          resourceType: "agent_approval",
+          resourceId: id,
+          metadata: {
+            role: req.membership?.roleId || req.user?.role,
+            riskLevel: target.risk_level,
+            requiredPermission: needed,
+            result: "denied",
+          },
+        }).catch(() => undefined);
+        sendError(
+          res,
+          "Forbidden",
+          `Only an Owner can decide ${target.risk_level}-risk actions (requires '${needed}').`,
+          403
+        );
+        return;
+      }
+
       const resolved = await agentService.resolveApproval(
         req.organizationId,
         id,

@@ -20,33 +20,15 @@ export const UpdateOrganizationSchema = z.object({
   settings: z.record(z.unknown()).optional(),
 });
 
+export const RoleIdEnum = z.enum(["owner", "manager", "member"]);
+
 export const InviteMemberSchema = z.object({
   email: z.string().email("Valid email address required").toLowerCase(),
-  roleId: z.enum([
-    "owner",
-    "org_admin",
-    "operations_manager",
-    "project_manager",
-    "support_manager",
-    "support_agent",
-    "team_member",
-    "viewer",
-  ]),
+  roleId: RoleIdEnum,
 });
 
 export const UpdateMemberSchema = z.object({
-  roleId: z
-    .enum([
-      "owner",
-      "org_admin",
-      "operations_manager",
-      "project_manager",
-      "support_manager",
-      "support_agent",
-      "team_member",
-      "viewer",
-    ])
-    .optional(),
+  roleId: RoleIdEnum.optional(),
   status: z.enum(["active", "inactive", "suspended"]).optional(),
 });
 

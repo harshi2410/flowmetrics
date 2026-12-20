@@ -1,25 +1,28 @@
 import { EvaluationsDeck } from "@/components/admin/EvaluationsDeck";
+import { SectionTabs, AGENT_RUNS_TABS } from "@/components/ui/SectionTabs";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Evaluations — Flowmetrics",
-  description: "Continuous agent benchmark evaluations, accuracy scores, and regression test suites.",
+  description: "Agent benchmark evaluations, accuracy scores, and regression test suites.",
 };
 
 export default function AdminEvaluationsPage() {
   return (
-    <div>
+    <div className="space-y-6">
       <div className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-text">Evaluations</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-text">
+          Agent Runs
+        </h1>
         <p className="text-sm text-muted">
-          Agent regression evaluations, alignment metrics, and comparison against verified human baselines.
+          Agent regression evaluations, alignment scores, and benchmark execution metrics.
         </p>
       </div>
 
-      <div className="mt-8">
-        <EvaluationsDeck />
-      </div>
+      <SectionTabs tabs={AGENT_RUNS_TABS} label="Agent run sections" />
+
+      <EvaluationsDeck />
     </div>
   );
 }

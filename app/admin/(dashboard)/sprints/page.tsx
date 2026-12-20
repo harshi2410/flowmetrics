@@ -1,25 +1,33 @@
 import { SprintManagement } from "@/components/admin/SprintManagement";
+import { SectionTabs, PROJECTS_TABS } from "@/components/ui/SectionTabs";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Sprints — Flowmetrics",
-  description: "Plan agile sprint iterations, delivery goals, and track completion velocity.",
+  title: "Sprints (Legacy) — Flowmetrics",
+  description: "Legacy sprint records retained for backward compatibility.",
 };
 
 export default function AdminSprintsPage() {
   return (
-    <div>
+    <div className="space-y-6">
       <div className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-text">Sprints</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-text">
+          Projects &amp; Work
+        </h1>
         <p className="text-sm text-muted">
-          Iteration cycles, sprint goal checkpoints, and team delivery velocity.
+          Legacy sprint iteration view preserved while external tracker integrations are planned.
         </p>
       </div>
 
-      <div className="mt-8">
-        <SprintManagement />
+      <SectionTabs tabs={PROJECTS_TABS} label="Projects and work sections" />
+
+      <div className="rounded-lg border border-line bg-surface-subtle px-4 py-2.5 text-xs text-muted">
+        <span className="font-semibold text-text">Deprecated from primary navigation:</span>{" "}
+        Flowmetrics does not aim to replace Jira or Linear. Existing sprint records and APIs remain intact here during transition.
       </div>
+
+      <SprintManagement />
     </div>
   );
 }

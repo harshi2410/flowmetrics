@@ -27,13 +27,9 @@ interface Invitation {
 }
 
 const ROLES_LIST = [
-  { id: "org_admin", name: "Organization Administrator", desc: "Full administrative access" },
-  { id: "operations_manager", name: "Operations Manager", desc: "Teams & workload management" },
-  { id: "project_manager", name: "Project Manager", desc: "Sprints, projects & tasks" },
-  { id: "support_manager", name: "Support Manager", desc: "Support queues & SLA" },
-  { id: "support_agent", name: "Support Agent", desc: "Ticket handling & triage" },
-  { id: "team_member", name: "Team Member", desc: "Assigned tasks contributor" },
-  { id: "viewer", name: "Viewer", desc: "Read-only access" },
+  { id: "owner", name: "Owner", desc: "Full control, governance, members, and high-risk approvals" },
+  { id: "manager", name: "Manager", desc: "Delivery, operations, investigations, and standard approvals" },
+  { id: "member", name: "Member", desc: "Assigned work, evidence, and commitment proposals" },
 ];
 
 export function MemberManagement() {
@@ -55,7 +51,7 @@ export function MemberManagement() {
   const [loading, setLoading] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState("team_member");
+  const [inviteRole, setInviteRole] = useState("member");
   const [sendingInvite, setSendingInvite] = useState(false);
   const [feedback, setFeedback] = useState<{ text: string; type: "success" | "error" } | null>(null);
 

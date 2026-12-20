@@ -70,18 +70,10 @@ export function KnowledgeBaseManager() {
         const data = await res.json();
         setSearchResults(data.data || []);
       } else {
-        setSearchResults([
-          {
-            id: "chk-1",
-            document_title: "RUNBOOK-101: Webhook Ingress Gateway 504 Timeout Troubleshooting",
-            content: "When high webhook volume causes 504 Gateway Timeouts, investigate Redis connection pool saturation and Envoy ingress worker thread exhaustion. Scale deployment webhook-receiver replicas.",
-            similarity: 0.892,
-            token_count: 48,
-          },
-        ]);
+        setSearchResults([]);
       }
     } catch {
-      // fallback
+      setSearchResults([]);
     } finally {
       setSearching(false);
     }
@@ -104,19 +96,8 @@ export function KnowledgeBaseManager() {
         setTitle("");
         setContent("");
       }
-    } catch {
-      const tempDoc: KnowledgeDoc = {
-        id: "d-" + Date.now(),
-        title,
-        source_type: sourceType,
-        chunk_count: Math.ceil(content.split(" ").length / 100),
-        status: "indexed",
-        created_at: new Date().toISOString(),
-      };
-      setDocs((prev) => [tempDoc, ...prev]);
-      setIsIngesting(false);
-      setTitle("");
-      setContent("");
+    } catch (err) {
+      console.error("Failed to ingest knowledge document:", err);
     }
   };
 
@@ -133,7 +114,7 @@ export function KnowledgeBaseManager() {
 
         <button
           onClick={() => setIsIngesting(true)}
-          className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-90 flex items-center gap-1.5 self-start sm:self-auto"
+          className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-signal-text shadow-sm hover:opacity-90 flex items-center gap-1.5 self-start sm:self-auto"
         >
           <span>📥</span>
           <span>Ingest Document</span>
@@ -187,7 +168,7 @@ export function KnowledgeBaseManager() {
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+              className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-signal-text hover:opacity-90"
             >
               Process & Index Chunks
             </button>
@@ -219,7 +200,7 @@ export function KnowledgeBaseManager() {
           <button
             type="submit"
             disabled={searching}
-            className="rounded-lg bg-signal px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            className="rounded-lg bg-signal px-4 py-2 text-xs font-semibold text-signal-text hover:opacity-90 disabled:opacity-50"
           >
             {searching ? "Searching..." : "Retrieve"}
           </button>
@@ -286,7 +267,7 @@ export function KnowledgeBaseManager() {
                 </div>
               </div>
 
-              <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 uppercase tracking-wider">
+              <span className="rounded bg-success/12 px-2 py-0.5 text-[10px] font-semibold text-success uppercase tracking-wider">
                 {d.status}
               </span>
             </div>

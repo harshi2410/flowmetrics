@@ -81,18 +81,10 @@ export function SupportTicketsTable() {
         const data = await res.json();
         setComments(data.data || []);
       } else {
-        setComments([
-          {
-            id: "c-1",
-            author_name: "System Triage Agent",
-            content: "Classified category: Infrastructure. Recommended priority: Critical based on affected traffic volume.",
-            is_internal: true,
-            created_at: new Date().toISOString(),
-          },
-        ]);
+        setComments([]);
       }
     } catch {
-      // fallback
+      setComments([]);
     }
   };
 
@@ -219,7 +211,7 @@ export function SupportTicketsTable() {
 
         <button
           onClick={() => setIsCreating(true)}
-          className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-90 flex items-center gap-1.5 self-start sm:self-auto"
+          className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-signal-text shadow-sm hover:opacity-90 flex items-center gap-1.5 self-start sm:self-auto"
         >
           <span>➕</span>
           <span>New Ticket</span>
@@ -285,7 +277,7 @@ export function SupportTicketsTable() {
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+              className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-signal-text hover:opacity-90"
             >
               Create Ticket
             </button>
@@ -335,10 +327,10 @@ export function SupportTicketsTable() {
                     <span
                       className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
                         t.priority === "critical"
-                          ? "bg-rose-500/15 text-rose-400"
+                          ? "bg-danger/12 text-danger"
                           : t.priority === "high"
-                          ? "bg-amber-500/15 text-amber-400"
-                          : "bg-blue-500/15 text-blue-400"
+                          ? "bg-warning/12 text-warning"
+                          : "bg-signal/12 text-signal"
                       }`}
                     >
                       {t.priority}
@@ -401,13 +393,13 @@ export function SupportTicketsTable() {
                   key={c.id}
                   className={`rounded-lg p-3 text-xs ${
                     c.is_internal
-                      ? "border border-amber-500/20 bg-amber-500/5"
+                      ? "border border-warning/25 bg-warning/10"
                       : "border border-line bg-ink"
                   }`}
                 >
                   <div className="flex items-center justify-between text-[10px] text-muted mb-1">
                     <span className="font-semibold text-text flex items-center gap-1.5">
-                      {c.is_internal && <span className="text-amber-400">🔒 [INTERNAL NOTE]</span>}
+                      {c.is_internal && <span className="text-warning">[INTERNAL NOTE]</span>}
                       {c.author_name}
                     </span>
                     <span>{new Date(c.created_at).toLocaleTimeString()}</span>
@@ -439,7 +431,7 @@ export function SupportTicketsTable() {
 
                 <button
                   type="submit"
-                  className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+                  className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-signal-text hover:opacity-90"
                 >
                   Post Note
                 </button>

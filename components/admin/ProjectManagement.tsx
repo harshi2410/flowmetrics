@@ -172,7 +172,7 @@ export function ProjectManagement() {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-plum-deep/55 p-4 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-xl border border-line bg-surface p-6 shadow-2xl space-y-4">
             <h3 className="font-display text-lg font-semibold text-text">Create Operational Project</h3>
             <form onSubmit={handleCreate} className="space-y-3">

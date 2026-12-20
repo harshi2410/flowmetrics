@@ -1,25 +1,28 @@
 import { OrganizationSettings } from "@/components/admin/OrganizationSettings";
+import { SectionTabs, SETTINGS_TABS } from "@/components/ui/SectionTabs";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Settings & Appearance — Flowmetrics",
-  description: "Configure workspace settings and organization preferences.",
+  title: "Settings — Flowmetrics",
+  description: "Configure workspace identity, appearance, members, and access roles.",
 };
 
 export default function AdminSettingsPage() {
   return (
-    <div>
+    <div className="space-y-6">
       <div className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-text">Settings &amp; Organization</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-text">
+          Settings
+        </h1>
         <p className="text-sm text-muted">
-          Configure workspace identity, regional defaults, and Dark / Light appearance in one place.
+          Workspace identity, regional defaults, theme preferences, members, and role-based access control.
         </p>
       </div>
 
-      <div className="mt-8">
-        <OrganizationSettings />
-      </div>
+      <SectionTabs tabs={SETTINGS_TABS} label="Settings sections" />
+
+      <OrganizationSettings />
     </div>
   );
 }

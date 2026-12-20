@@ -21,10 +21,10 @@ export interface Task {
 }
 
 const COLUMNS: { id: Task["status"]; label: string; icon: string; border: string }[] = [
-  { id: "to_do", label: "To Do", icon: "📋", border: "border-slate-500/20" },
-  { id: "in_progress", label: "In Progress", icon: "⚡", border: "border-blue-500/30" },
-  { id: "in_review", label: "In Review", icon: "🔍", border: "border-purple-500/30" },
-  { id: "done", label: "Done", icon: "✅", border: "border-emerald-500/30" },
+  { id: "to_do", label: "To Do", icon: "○", border: "border-line" },
+  { id: "in_progress", label: "In Progress", icon: "◐", border: "border-signal/35" },
+  { id: "in_review", label: "In Review", icon: "◑", border: "border-accent/40" },
+  { id: "done", label: "Done", icon: "●", border: "border-success/35" },
 ];
 
 export function KanbanBoard() {
@@ -190,7 +190,7 @@ export function KanbanBoard() {
 
         <button
           onClick={() => setIsCreating(true)}
-          className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-90 transition-opacity flex items-center gap-1.5 self-start sm:self-auto"
+          className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-signal-text shadow-sm hover:opacity-90 transition-opacity flex items-center gap-1.5 self-start sm:self-auto"
         >
           <span>➕</span>
           <span>Create Task</span>
@@ -247,7 +247,7 @@ export function KanbanBoard() {
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+              className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-signal-text hover:opacity-90"
             >
               Save Task
             </button>
@@ -296,12 +296,12 @@ export function KanbanBoard() {
                         <span
                           className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
                             task.priority === "critical"
-                              ? "bg-rose-500/15 text-rose-400"
+                              ? "bg-danger/12 text-danger"
                               : task.priority === "high"
-                              ? "bg-amber-500/15 text-amber-400"
+                              ? "bg-warning/12 text-warning"
                               : task.priority === "medium"
-                              ? "bg-blue-500/15 text-blue-400"
-                              : "bg-slate-500/15 text-slate-400"
+                              ? "bg-signal/12 text-signal"
+                              : "bg-surface-subtle text-muted"
                           }`}
                         >
                           {task.priority}

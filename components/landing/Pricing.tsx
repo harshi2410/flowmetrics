@@ -33,10 +33,10 @@ export async function Pricing() {
   const pricingPlans = await fetchPricing();
 
   return (
-    <section id="pricing" className="border-t border-line/70 bg-surface/40">
+    <section id="pricing" className="border-t border-line bg-surface-subtle">
       <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
         <div className="max-w-lg">
-          <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-text sm:text-3xl">
             Pricing that scales with your team
           </h2>
           <p className="mt-3 text-muted">
@@ -49,21 +49,21 @@ export async function Pricing() {
           {pricingPlans.map((plan) => (
             <div
               key={plan.id}
-              className={`flex flex-col rounded-xl border p-6 ${
+              className={`flex flex-col rounded-xl border bg-surface p-6 ${
                 plan.highlighted
-                  ? "border-signal/50 bg-ink shadow-[0_20px_60px_-30px_rgba(67,224,198,0.35)]"
-                  : "border-line bg-ink"
+                  ? "border-link shadow-md"
+                  : "border-line shadow-xs"
               }`}
             >
               {plan.highlighted && (
-                <span className="mb-4 w-fit rounded-full bg-signal/15 px-2.5 py-1 text-xs font-medium text-signal">
+                <span className="mb-4 w-fit rounded-full border border-link/25 bg-link/10 px-2.5 py-1 text-xs font-medium text-link">
                   Most popular
                 </span>
               )}
-              <h3 className="font-display text-lg font-semibold">{plan.name}</h3>
+              <h3 className="font-display text-lg font-semibold text-text">{plan.name}</h3>
               <p className="mt-1 text-sm text-muted">{plan.tagline}</p>
               <p className="mt-5 flex items-baseline gap-1">
-                <span className="font-display text-3xl font-semibold">
+                <span className="font-display text-3xl font-semibold text-text">
                   ${plan.price}
                 </span>
                 <span className="text-sm text-muted">/{plan.period}</span>
@@ -73,7 +73,7 @@ export async function Pricing() {
                 {plan.features.map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm text-muted">
                     <svg
-                      className="mt-0.5 h-4 w-4 shrink-0 text-signal"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-link"
                       viewBox="0 0 16 16"
                       fill="none"
                       aria-hidden="true"

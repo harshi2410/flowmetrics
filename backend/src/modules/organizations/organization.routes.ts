@@ -25,6 +25,11 @@ organizationRouter.post("/invitations/:token/accept", writeRateLimiter, (req, re
   organizationController.acceptInvitation(req, res)
 );
 
+// Caller's resolved role & permission matrix for role-aware frontend rendering
+organizationRouter.get("/:orgId/me/permissions", tenantMiddleware, (req, res) =>
+  organizationController.getCallerPermissions(req as any, res)
+);
+
 // Scoped Tenant Routes (Requires Tenant Membership verification)
 organizationRouter.get("/:orgId", tenantMiddleware, requirePermission("organization.read"), (req, res) =>
   organizationController.getOrganization(req, res)

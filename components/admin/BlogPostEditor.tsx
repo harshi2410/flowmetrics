@@ -213,7 +213,7 @@ export function BlogPostEditor({ initialPosts }: { initialPosts: BlogPost[] }) {
           <div
             key={post.slug}
             className={`flex items-start justify-between gap-4 rounded-xl border p-4 sm:p-5 transition-colors ${editingPost?.slug === post.slug
-                ? "border-signal/50 bg-surface shadow-[0_5px_20px_-10px_rgba(67,224,198,0.2)]"
+                ? "border-link bg-surface shadow-sm"
                 : "border-line bg-surface"
               }`}
           >

@@ -13,14 +13,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="h-full antialiased" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" className="h-full antialiased" data-theme="light" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html: `
               try {
                 const savedTheme = localStorage.getItem('theme');
-                if (savedTheme) {
+                if (savedTheme === 'dark' || savedTheme === 'light') {
                   document.documentElement.setAttribute('data-theme', savedTheme);
                 }
               } catch (e) {}

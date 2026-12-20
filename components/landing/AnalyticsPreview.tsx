@@ -26,9 +26,9 @@ export function AnalyticsPreview() {
           </div>
           <div className="mt-6 flex h-40 items-end gap-2.5 sm:gap-3">
             {bars.map((h, i) => (
-              <div key={i} className="flex-1 rounded-t bg-signal/25" style={{ height: `${h}%` }}>
+              <div key={i} className="flex-1 rounded-t bg-link/18" style={{ height: `${h}%` }}>
                 <div
-                  className="h-1.5 w-full rounded-t bg-signal"
+                  className="h-1.5 w-full rounded-t bg-link"
                   style={{ marginTop: 0 }}
                 />
               </div>
@@ -36,7 +36,7 @@ export function AnalyticsPreview() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-line bg-surface p-6">
+        <div className="rounded-xl border border-line bg-surface p-6 shadow-xs">
           <p className="text-sm font-medium text-text">Active project progress</p>
           <div className="mt-6 flex flex-col gap-4">
             {projectProgress.map((step) => (
@@ -45,7 +45,7 @@ export function AnalyticsPreview() {
                   <span className="text-muted">{step.label}</span>
                   <span className="font-data text-text">{step.value}%</span>
                 </div>
-                <div className="mt-1.5 h-1.5 w-full rounded-full bg-surface-2">
+                <div className="mt-1.5 h-1.5 w-full rounded-full bg-surface-subtle">
                   <div
                     className="h-1.5 rounded-full bg-signal"
                     style={{ width: `${step.value}%` }}

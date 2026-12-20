@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/Button";
 export function CTA() {
   return (
     <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
-      <div className="rounded-2xl border border-signal/30 bg-gradient-to-br from-surface to-ink p-10 text-center sm:p-16">
-        <h2 className="mx-auto max-w-xl font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+      <div className="fm-highlight-bg rounded-2xl border border-line-strong p-10 text-center shadow-xs sm:p-16">
+        <h2 className="mx-auto max-w-xl font-display text-2xl font-semibold tracking-tight text-text sm:text-3xl">
           Give your team clarity on workload and capacity
         </h2>
         <p className="mx-auto mt-3 max-w-md text-muted">

@@ -55,6 +55,25 @@ export class OrganizationController {
   }
 
   /**
+   * GET /api/organizations/:orgId/me/permissions
+   * Returns caller's resolved database role and granted permissions for this tenant.
+   */
+  async getCallerPermissions(req: TenantRequest, res: Response): Promise<void> {
+    if (!req.membership) {
+      sendError(res, "Forbidden", "Membership context missing", 403);
+      return;
+    }
+    sendSuccess(res, {
+      organizationId: req.membership.organizationId,
+      organizationSlug: req.membership.organizationSlug,
+      organizationName: req.membership.organizationName,
+      roleId: req.membership.roleId,
+      roleName: req.membership.roleName,
+      permissions: req.membership.permissions,
+    });
+  }
+
+  /**
    * GET /api/organizations/:orgId
    * Get current organization profile and settings.
    */

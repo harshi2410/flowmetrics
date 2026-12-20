@@ -53,17 +53,17 @@ export default async function BlogPostPage({
     <>
       <Navbar />
       <main className="mx-auto max-w-2xl px-5 py-14 sm:px-8 sm:py-20 flex-1">
-        <Link href="/#blog" className="text-sm text-muted hover:text-signal transition-colors">
+        <Link href="/#blog" className="text-sm text-link hover:underline transition-colors">
           &larr; Back to blog
         </Link>
 
         {post.featured && (
-          <span className="mt-6 inline-block w-fit rounded-full bg-signal/15 px-2.5 py-0.5 text-xs font-semibold tracking-wider text-signal uppercase">
+          <span className="mt-6 inline-block w-fit rounded-full border border-link/20 bg-link/10 px-2.5 py-0.5 text-xs font-semibold tracking-wider text-link uppercase">
             FEATURED
           </span>
         )}
 
-        <h1 className="mt-4 font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+        <h1 className="mt-4 font-display text-3xl font-semibold leading-tight tracking-tight text-text sm:text-4xl">
           {post.title}
         </h1>
         <div className="mt-4 flex items-center gap-3 text-sm text-muted">

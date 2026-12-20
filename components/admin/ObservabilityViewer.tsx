@@ -141,7 +141,7 @@ export function ObservabilityViewer() {
           <button
             onClick={handleRunEvaluations}
             disabled={runningEval}
-            className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50 flex items-center gap-1.5"
+            className="rounded-lg bg-signal px-3.5 py-1.5 text-xs font-semibold text-signal-text shadow-sm hover:opacity-90 disabled:opacity-50 flex items-center gap-1.5"
           >
             <span>📈</span>
             <span>{runningEval ? "Evaluating Models..." : "Run Evaluation Suite"}</span>
@@ -173,10 +173,10 @@ export function ObservabilityViewer() {
                     <span
                       className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
                         e.status === "completed"
-                          ? "bg-emerald-500/15 text-emerald-400"
+                          ? "bg-success/12 text-success"
                           : e.status === "awaiting_approval"
-                          ? "bg-amber-500/15 text-amber-400"
-                          : "bg-blue-500/15 text-blue-400"
+                          ? "bg-warning/12 text-warning"
+                          : "bg-signal/12 text-signal"
                       }`}
                     >
                       {e.status}
@@ -290,7 +290,7 @@ export function ObservabilityViewer() {
                   <div className="flex items-center gap-2">
                     <span
                       className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
-                        ev.passed ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
+                        ev.passed ? "bg-success/12 text-success" : "bg-danger/12 text-danger"
                       }`}
                     >
                       {ev.passed ? "PASS" : "FAIL"}
@@ -301,7 +301,7 @@ export function ObservabilityViewer() {
                 </div>
 
                 <div className="text-right font-mono text-xs">
-                  <div className={`font-bold ${ev.score >= 80 ? "text-emerald-400" : "text-amber-400"}`}>
+                  <div className={`font-bold ${ev.score >= 80 ? "text-success" : "text-warning"}`}>
                     {ev.score}/100
                   </div>
                   <div className="text-[10px] text-muted">Score</div>

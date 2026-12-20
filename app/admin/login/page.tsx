@@ -104,37 +104,40 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-ink px-5">
+    <main className="flex min-h-screen items-center justify-center bg-ink px-5 py-12">
       <div className="w-full max-w-sm">
-        <div className="mb-8 flex items-center gap-2 font-display text-lg font-semibold">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-signal" />
-          Flowmetrics Admin
+        <div className="mb-7 flex items-center justify-center gap-2.5 font-display text-lg font-semibold tracking-tight text-text">
+          <span className="logo-mark" aria-hidden="true" />
+          <span>Flowmetrics</span>
         </div>
 
-        <div className="rounded-xl border border-line bg-surface p-7">
-          <h1 className="font-display text-xl font-semibold">Sign in</h1>
+        <div className="rounded-2xl border border-line bg-surface p-7 shadow-md">
+          <h1 className="font-display text-xl font-semibold tracking-tight text-text">
+            Sign in to workspace
+          </h1>
           <p className="mt-1.5 text-sm text-muted">
-            Manage pricing and blog content.
+            Operational Intelligence Workspace &amp; Administration.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
             <div>
-              <label htmlFor="email" className="text-sm font-medium text-text">
-                Email
+              <label htmlFor="email" className="text-xs font-medium text-text">
+                Email address
               </label>
               <input
                 id="email"
                 name="email"
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@flowmetrics.io"
-                className="mt-1.5 w-full rounded-md border border-line bg-ink px-3.5 py-2.5 text-sm text-text outline-none focus:border-signal"
+                placeholder="you@company.com"
+                className="fm-input mt-1.5 w-full"
               />
             </div>
             <div>
-              <label htmlFor="password" className="text-sm font-medium text-text">
+              <label htmlFor="password" className="text-xs font-medium text-text">
                 Password
               </label>
               <input
@@ -142,20 +145,24 @@ export default function AdminLoginPage() {
                 name="password"
                 type="password"
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="mt-1.5 w-full rounded-md border border-line bg-ink px-3.5 py-2.5 text-sm text-text outline-none focus:border-signal"
+                className="fm-input mt-1.5 w-full"
               />
             </div>
 
             {error && (
-              <p className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+              <p
+                role="alert"
+                className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs font-medium text-danger"
+              >
                 {error}
               </p>
             )}
 
-            <Button type="submit" className="mt-2 w-full" disabled={loading}>
+            <Button type="submit" className="mt-2 w-full" loading={loading}>
               {loading ? "Signing in…" : "Sign In"}
             </Button>
           </form>
